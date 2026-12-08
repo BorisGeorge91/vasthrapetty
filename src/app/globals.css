@@ -86,3 +86,14 @@
 .admin-demo-note b{color:var(--taupe)}
 @media(max-width:900px){.admin-stats-payments,.admin-stats-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-overview-columns{grid-template-columns:1fr}}
 @media(max-width:560px){.admin-stats-payments,.admin-stats-secondary{grid-template-columns:1fr 1fr}.admin-stat strong{font-size:25px}.admin-stat-primary strong{font-size:30px}.admin-overview .admin-table-wrap{overflow-x:auto}}
+
+/* Visual enquiry status controls */
+.enquiry-status-select,.enquiry-filter.status-filter{appearance:none;-webkit-appearance:none;border:1px solid transparent;border-radius:999px;padding:9px 34px 9px 30px;font-size:10px;font-weight:650;letter-spacing:.025em;text-transform:capitalize;cursor:pointer;min-width:132px;outline:none;background-repeat:no-repeat;background-position:right 12px center;background-size:10px 10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23564d42' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+.enquiry-status-select:focus-visible,.enquiry-filter.status-filter:focus-visible{outline:2px solid #88765f;outline-offset:2px}
+.enquiry-status-select.status-new{background-color:#fff0e8;color:#9a4d24;border-color:#f0d2bf}
+.enquiry-status-select.status-contacted{background-color:#edf3ff;color:#385d9b;border-color:#d4e0f5}
+.enquiry-status-select.status-in_progress{background-color:#f4efff;color:#7150a0;border-color:#e1d5f3}
+.enquiry-status-select.status-completed{background-color:#e8f4eb;color:#34724a;border-color:#cce5d2}
+.enquiry-status-select.status-cancelled{background-color:#f2eeee;color:#77706d;border-color:#e2dcda}
+.enquiry-filter.status-filter{background-color:#f3eee7;color:#51483e;border-color:#e4dbd0;min-width:130px}
+.admin-enquiry-heading .enquiry-status-select{align-self:flex-start}
