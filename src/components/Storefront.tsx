@@ -289,6 +289,13 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       deliveryInstructions: first.deliveryInstructions,
     });
   }
+  function updatePackageDelivery(packageId: string, patch: Partial<Pick<GiftPackageDraft, "deliveryAddress" | "deliveryPostcode" | "deliveryLat" | "deliveryLon" | "deliveryInstructions">>) {
+    if (giftingArrangement === "multiple_same_recipient") {
+      setGiftPackages(current => current.map(pkg => ({ ...pkg, ...patch })));
+      return;
+    }
+    updateGiftPackage(packageId, patch);
+  }
   function removeGiftPackage(id: string) {
     setGiftPackages(current => {
       const removed = current.find(pkg => pkg.id === id);
@@ -455,9 +462,11 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
               <p>These additions will be included only in this recipient's package.</p>
               {addons.map(item=><label className="addon-choice addon-choice-with-image" key={item.id}><input type="checkbox" checked={pkg.addons.includes(item.id)} onChange={()=>togglePackageAddon(pkg.id,item.id)}/>{item.imageUrl ? <Image className="addon-choice-image" src={item.imageUrl} alt={item.name} width={76} height={76} unoptimized/> : <span className="addon-choice-image addon-choice-image-empty" aria-hidden="true">V</span>}<span className="addon-choice-details"><b>{item.name}</b><small>₹{Number(item.price).toLocaleString("en-IN")}</small></span></label>)}
             </div>}
-            <label className="form-field"><span>Delivery address for {pkg.recipientName.trim() || `Package ${index+1}`} (optional — you can share this later)</span><AddressAutocompleteInput value={pkg.deliveryAddress} postcode={pkg.deliveryPostcode} placeholder="Start typing the delivery address" onChange={value=>updateGiftPackage(pkg.id,{deliveryAddress:value,deliveryLat:null,deliveryLon:null,deliveryPostcode:""})} onSelect={place=>updateGiftPackage(pkg.id,{deliveryAddress:place.formattedAddress,deliveryPostcode:place.postcode,deliveryLat:place.latitude,deliveryLon:place.longitude})}/></label>
-            {index>0&&<button type="button" className="quiet-action" onClick={()=>copyFirstAddress(pkg.id)}>Use the same address as Package 1</button>}
-            <div className="two-fields"><label className="form-field"><span>PIN code</span><input value={pkg.deliveryPostcode} onChange={e=>updateGiftPackage(pkg.id,{deliveryPostcode:e.target.value})} placeholder="PIN code"/></label><label className="form-field"><span>Apartment / floor / landmark</span><input value={pkg.deliveryInstructions} onChange={e=>updateGiftPackage(pkg.id,{deliveryInstructions:e.target.value})} placeholder="Optional instructions"/></label></div>
+            {(giftingArrangement !== "multiple_same_recipient" || index === 0) && <div className="package-delivery-fields">
+              <label className="form-field"><span>{giftingArrangement === "multiple_same_recipient" ? "Shared delivery address for all hampers" : `Delivery address for ${pkg.recipientName.trim() || `Package ${index+1}`} (optional)`}</span><AddressAutocompleteInput value={pkg.deliveryAddress} postcode={pkg.deliveryPostcode} placeholder="Start typing the delivery address" onChange={value=>updatePackageDelivery(pkg.id,{deliveryAddress:value,deliveryLat:null,deliveryLon:null,deliveryPostcode:""})} onSelect={place=>updatePackageDelivery(pkg.id,{deliveryAddress:place.formattedAddress,deliveryPostcode:place.postcode,deliveryLat:place.latitude,deliveryLon:place.longitude})}/></label>
+              <div className="two-fields"><label className="form-field"><span>PIN code</span><input value={pkg.deliveryPostcode} onChange={e=>updatePackageDelivery(pkg.id,{deliveryPostcode:e.target.value})} placeholder="PIN code"/></label><label className="form-field"><span>Apartment / floor / landmark</span><input value={pkg.deliveryInstructions} onChange={e=>updatePackageDelivery(pkg.id,{deliveryInstructions:e.target.value})} placeholder="Optional instructions"/></label></div>
+              {giftingArrangement === "multiple_same_recipient" && <small className="shared-delivery-note">This address will be used for all hampers in this order.</small>}
+            </div>}
             <label className="form-field"><span>Message for this recipient</span><textarea value={pkg.recipientMessage} onChange={e=>updateGiftPackage(pkg.id,{recipientMessage:e.target.value})} placeholder="A personal note to accompany this gift."/></label>
           </div>)}
           {giftingArrangement !== "one_hamper" && <button type="button" className="button button-outline gift-add-package" onClick={addGiftPackage}>＋ {giftingArrangement === "multiple_recipients" ? "Add another recipient and hamper" : "Add another hamper"}</button>}
