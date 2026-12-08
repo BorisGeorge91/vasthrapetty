@@ -127,7 +127,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   const [addressError,setAddressError] = useState("");
   const addressSessionToken = useRef<string | null>(null);
   const cartProducts = useMemo(()=>cart.map(line=>{
-    const product=products.find(p=>p.id===line.productId);
+    const product=products.find(p=>p.id===line.productId) || addons.find(p=>p.id===line.productId);
     if(product) return {...line,product};
     if(line.productId.startsWith("curated-hamper:")){
       const hamper=curatedHampers.find(item=>item.id===line.productId.slice("curated-hamper:".length));
@@ -399,7 +399,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
             <div className="eyebrow">The finishing touches</div><h3>Add-ons</h3><p className="catalogue-intro">Discover the little extras that make a gift more personal. You can choose add-ons for each recipient when you personalise your hamper.</p>
             <div className="product-grid">{addons.map(item=><article className="product-card" key={item.id}>
               <div className="product-image">{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</div>
-              <div className="product-info"><div className="eyebrow">Optional add-on</div><h3>{item.name}</h3><p>{item.description}</p><div className="product-price">₹{Number(item.price).toLocaleString("en-IN")}</div><span className="catalogue-addon-note">Choose for each hamper during personalisation</span></div>
+              <div className="product-info"><div className="eyebrow">Optional add-on</div><h3>{item.name}</h3><p>{item.description}</p><div className="product-price">₹{Number(item.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart(item.id)}>Add to cart <span>＋</span></button></div>
             </article>)}</div>
           </div>}
         </>}
