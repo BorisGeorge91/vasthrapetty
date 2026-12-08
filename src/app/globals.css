@@ -259,3 +259,9 @@
 .cart-hamper-subtotal strong{color:var(--taupe);font:500 21px var(--display)}
 .cart-curated-card .cart-hamper-item{border-bottom:0;padding-bottom:0}
 @media(max-width:620px){.cart-hamper-card{padding:16px 13px}.cart-hamper-item{grid-template-columns:58px minmax(0,1fr) auto;gap:9px;padding:13px 0}.cart-hamper-item .cart-line-image{width:58px;height:58px}.cart-hamper-item .cart-line-info b{font-size:16px}.cart-hamper-item .cart-quantity{gap:7px}.cart-hamper-item .cart-quantity button{width:23px;height:23px}.cart-hamper-heading h3{font-size:24px}}
+
+
+/* Selected quantity indicator on catalogue hamper buttons */
+.product-add-button .hamper-add-label{font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.product-add-button .hamper-add-count{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;margin-left:7px;padding:0 6px;border:1px solid rgba(255,255,255,.55);border-radius:50%;font-size:11px;letter-spacing:0}
+.product-add-button .hamper-add-label+ .hamper-add-count+span{font-size:17px;margin-left:2px}
