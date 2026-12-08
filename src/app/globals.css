@@ -60,3 +60,29 @@
 .cart-disclaimer{font-size:9px;line-height:1.7;color:#81786d;margin:0 0 15px}
 .cart-checkout{width:100%}.cart-clear{margin:12px auto 0;border:0;background:none;text-decoration:underline;color:#81786d;font-size:9px}
 @media(max-width:620px){.site-header nav{gap:10px}.cart-drawer{padding:20px}.cart-line{grid-template-columns:60px 1fr auto;gap:9px}.cart-line-image{width:60px;height:60px}}
+
+/* Admin operations overview */
+.admin-overview{display:flex;flex-direction:column;gap:22px}
+.admin-section-kicker{font-size:9px;letter-spacing:.2em;color:var(--stone);font-weight:600}
+.admin-stats-payments{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+.admin-stats-secondary{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+.admin-stat{min-width:0}
+.admin-stat strong{font:500 32px var(--display);display:block;margin-top:10px;color:var(--taupe)}
+.admin-stat small{display:block;font-size:9px;line-height:1.6;color:#81786d;margin-top:7px}
+.admin-stat-primary{background:#e9e1d7;border-color:#cfc2b2}
+.admin-stat-primary strong{font-size:39px}
+.admin-overview .admin-panel{margin:0}
+.admin-overview .admin-panel-heading p{font-size:10px;color:#81786d;line-height:1.6;margin:6px 0 0}
+.admin-overview-columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.admin-upcoming-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);font-size:10px}
+.admin-upcoming-row:last-child{border-bottom:0}
+.admin-upcoming-row b,.admin-upcoming-row small,.admin-recent-list b,.admin-recent-list small{display:block}
+.admin-upcoming-row small,.admin-recent-list small{font-size:9px;color:#81786d;margin-top:5px}
+.admin-recent-list button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:12px;padding:13px 0;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:10px}
+.admin-recent-list button:last-child{border-bottom:0}
+.admin-recent-list button>span:last-child{color:var(--taupe);white-space:nowrap}
+.payment-status{display:inline-block;padding:5px 8px;background:#eee8df;color:#554d41;font-size:9px;text-transform:capitalize}
+.admin-demo-note{padding:15px 17px;background:#f0ebe4;border-left:2px solid var(--stone);font-size:10px;line-height:1.7;color:#665e54}
+.admin-demo-note b{color:var(--taupe)}
+@media(max-width:900px){.admin-stats-payments,.admin-stats-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-overview-columns{grid-template-columns:1fr}}
+@media(max-width:560px){.admin-stats-payments,.admin-stats-secondary{grid-template-columns:1fr 1fr}.admin-stat strong{font-size:25px}.admin-stat-primary strong{font-size:30px}.admin-overview .admin-table-wrap{overflow-x:auto}}
