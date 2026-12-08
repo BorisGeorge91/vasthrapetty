@@ -33,9 +33,9 @@ const enquirySchema = z.object({
     addons: z.array(z.object({ addonId: z.string().uuid().optional(), name: z.string().max(160).optional(), quantity: z.number().int().min(1).max(20).default(1) })).max(20).optional().default([]),
   })).min(1).max(20).optional(),
   customNotes: z.string().max(2000).optional().default(""),
-  name: z.string().trim().min(2, "Please enter your name.").max(160),
-  phone: z.string().trim().regex(/^[+]?[-\d\s()]{7,20}$/, "Please enter a valid WhatsApp number."),
-  email: z.string().email().max(254).optional().or(z.literal("")).default(""),
+  name: z.string().trim().min(1, "Please enter your name.").max(500),
+  phone: z.string().trim().min(1, "Please enter your WhatsApp number.").max(80),
+  email: z.string().max(500).optional().or(z.literal("")).default(""),
   brief: z.string().max(3000).optional().default(""),
   website: z.string().max(0).optional().default(""),
 });
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   const parsed = enquirySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Some enquiry details are invalid. Please review the form and try again.", details: parsed.error.flatten() },
+      { error: "Please check the required contact details and try again.", details: parsed.error.flatten() },
       { status: 400 },
     );
   }
