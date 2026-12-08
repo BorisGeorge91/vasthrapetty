@@ -11,7 +11,9 @@ type Product = {
   currency: string;
   categoryName: string | null;
   imageUrl: string | null;
+  catalogueType?: "product" | "addon";
 };
+type CuratedHamper = { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] };
 type CartLine = { productId: string; quantity: number };
 type GiftPackageDraft = {
   id: string;
@@ -55,7 +57,7 @@ const addonGroups = [
   {title:"Personalised keepsake",items:["Custom photo engraving on a wooden plaque"]},
 ];
 
-export default function Storefront({ products }: { products: Product[] }) {
+export default function Storefront({ products, addons = [], curatedHampers = [] }: { products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
   const [step,setStep] = useState(0);
   const [form,setForm] = useState<EnquiryData>(blank);
   const [suggestions,setSuggestions] = useState<AddressSuggestion[]>([]);
