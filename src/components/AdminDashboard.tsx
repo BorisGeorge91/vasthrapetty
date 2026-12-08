@@ -152,21 +152,11 @@ export default function AdminDashboard() {
     setSaving(true); setError(""); setMessage("");
     try {
       if (!hamperName.trim() || hamperPrice === "" || Number(hamperPrice) < 0) throw new Error("Enter a hamper name and a valid selling price.");
-      const components = Object.entries(hamperComponents).filter(([, quantity]) => quantity > 0).map(([key, quantity]) => {
-        const [component_type, product_id] = key.split(":");
-        return { component_type, product_id, quantity };
-      });
-      if (!components.some(item => item.component_type === "product")) throw new Error("A curated hamper must include at least one product.");
       const { data, error: hamperError } = await db.from("curated_hampers").insert({
         name: hamperName.trim(), slug: slugify(hamperName) + "-" + crypto.randomUUID().slice(0,8),
         description: hamperDescription.trim() || null, price: Number(hamperPrice), currency: "INR", status: "draft"
       }).select("id").single();
       if (hamperError) throw hamperError;
-      const { error: componentError } = await db.from("curated_hamper_components").insert(components.map(item => ({ ...item, curated_hamper_id: data.id })));
-      if (componentError) {
-        await db.from("curated_hampers").delete().eq("id", data.id);
-        throw componentError;
-      }
       if (hamperStatus === "published") {
         const { error: publishError } = await db.from("curated_hampers").update({ status: "published" }).eq("id", data.id);
         if (publishError) throw publishError;
@@ -358,12 +348,6 @@ export default function AdminDashboard() {
             <label className="admin-form-field"><span>Selling price (INR) *</span><input required type="number" min="0" step="1" value={hamperPrice} onChange={e=>setHamperPrice(e.target.value)} placeholder="12500"/></label>
             <label className="admin-form-field wide"><span>Description</span><textarea rows={3} value={hamperDescription} onChange={e=>setHamperDescription(e.target.value)} placeholder="Describe the ready-made hamper."/></label>
           </div>
-          <h3>Fixed contents</h3>
-          <p className="admin-muted">Choose at least one product. Add-ons can also be included in the curated hamper.</p>
-          <div className="admin-product-grid">{products.filter(item=>item.status==="published").map(item=><label className="admin-product" key={item.id} style={{padding:"16px",display:"flex",gap:"12px",alignItems:"center"}}>
-            <input type="number" min="0" max="20" value={hamperComponents[(item.catalogue_type || "product")+":"+item.id] || 0} onChange={e=>setHamperComponents(current=>({...current,[(item.catalogue_type || "product")+":"+item.id]:Math.max(0,Math.min(20,Number(e.target.value)||0))}))}/>
-            <span><b>{item.name}</b><small>{item.catalogue_type === "addon" ? "Add-on" : "Product"} · {money(item.price)}</small></span>
-          </label>)}</div>
           <label className="admin-form-field"><span>Initial visibility</span><select value={hamperStatus} onChange={e=>setHamperStatus(e.target.value as "draft"|"published")}><option value="draft">Save as draft</option><option value="published">Publish after creation</option></select></label>
           <div className="admin-actions"><button className="button" type="submit" disabled={saving}>{saving ? "Saving…" : "Create curated hamper"}</button></div></form>
         </div>
