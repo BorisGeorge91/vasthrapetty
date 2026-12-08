@@ -45,7 +45,7 @@ export default function AdminDashboard() {
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState<"draft" | "published">("draft");
-  const [catalogueType, setCatalogueType] = useState<"product" | "addon">("product");
+  const [catalogueType, setCatalogueType] = useState<"hamper" | "product" | "addon">("product");
   const [images, setImages] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState("all");
@@ -209,7 +209,32 @@ export default function AdminDashboard() {
     event.preventDefault(); if (!db) return;
     setSaving(true); setError(""); setMessage("");
     try {
-      if (!name.trim() || price === "" || Number(price) < 0) throw new Error("Enter a product name and a valid price.");
+      if (!name.trim() || price === "" || Number(price) < 0) throw new Error("Enter a name and a valid price.");
+      if (catalogueType === "hamper") {
+        if (editingId) throw new Error("Editing existing hampers is currently available in the Curated hampers manager.");
+        const components = Object.entries(hamperComponents).filter(([, quantity]) => quantity > 0).map(([key, quantity]) => {
+          const [component_type, product_id] = key.split(":");
+          return { component_type, product_id, quantity };
+        });
+        if (!components.some(item => item.component_type === "product")) throw new Error("A hamper must include at least one product.");
+        const { data, error: hamperError } = await db.from("curated_hampers").insert({
+          name: name.trim(), slug: slugify(name) + "-" + crypto.randomUUID().slice(0,8),
+          description: description.trim() || null, price: Number(price), currency: "INR", status: "draft"
+        }).select("id").single();
+        if (hamperError) throw hamperError;
+        const { error: componentError } = await db.from("curated_hamper_components").insert(components.map(item => ({ ...item, curated_hamper_id: data.id })));
+        if (componentError) {
+          await db.from("curated_hampers").delete().eq("id", data.id);
+          throw componentError;
+        }
+        if (status === "published") {
+          const { error: publishError } = await db.from("curated_hampers").update({ status: "published" }).eq("id", data.id);
+          if (publishError) throw publishError;
+        }
+        await loadData();
+        setMessage("Hamper added to catalogue with fixed contents.");
+        clearEditor(); setTab("hampers"); return;
+      }
       if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
       const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), currency: "INR", category_id: categoryId || null, status, catalogue_type: catalogueType };
       let productId = editingId;
@@ -273,11 +298,11 @@ export default function AdminDashboard() {
 
   return <main className="admin-page">
     <aside className="admin-sidebar"><div className="admin-side-brand">VASTHRAPETTY</div><div className="admin-side-label">WORKSPACE</div>
-      {["overview", "products", "add", "hampers", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add a product / add-on" : item === "products" ? "Products & add-ons" : item === "hampers" ? "Curated hampers" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
+      {["overview", "products", "add", "hampers", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "hampers" ? "Curated hampers" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
     <section className="admin-main">
-      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit product" : "Add a product") : tab === "products" ? "Products & add-ons" : tab === "hampers" ? "Curated hampers" : tab === "enquiries" ? "Customer enquiries" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
+      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "hampers" ? "Curated hampers" : tab === "enquiries" ? "Customer enquiries" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
       {message && <div className="admin-toast">{message}</div>}{error && <div className="admin-error">{error}</div>}
       {tab === "overview" && <div className="admin-overview">
         <div className="admin-section-kicker">BUSINESS SNAPSHOT</div>
@@ -332,15 +357,15 @@ export default function AdminDashboard() {
         </div>
         <div className="admin-panel"><h2>Existing curated hampers</h2>{curatedHampers.length ? <div className="admin-enquiries">{curatedHampers.map(hamper=><article className="admin-enquiry" key={hamper.id}><div className="admin-enquiry-heading"><div><h3>{hamper.name}</h3><p>{money(hamper.price)} · {hamper.curated_hamper_components?.length || 0} fixed components · {hamper.status}</p></div><select value={hamper.status} onChange={e=>setCuratedHamperStatus(hamper,e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div><p>{hamper.description || "No description."}</p></article>)}</div> : <p>No curated hampers created yet.</p>}</div>
       </div>}
-      {tab === "add" && <div className="admin-panel"><h2>{editingId ? "Product details" : "New catalogue item"}</h2><form onSubmit={saveProduct}><div className="admin-form-grid">
-        <label className="admin-form-field"><span>Catalogue type</span><select value={catalogueType} onChange={e => setCatalogueType(e.target.value as "product" | "addon")}><option value="product">Product · Used to build custom hampers</option><option value="addon">Add-on · Optional extra for a hamper</option></select></label>
-        <label className="admin-form-field"><span>Product / add-on name *</span><input required value={name} onChange={e => setName(e.target.value)} placeholder="The Heirloom Edit"/></label>
+      {tab === "add" && <div className="admin-panel"><h2>{editingId ? "Edit catalogue item" : "Add to catalogue"}</h2><form onSubmit={saveProduct}><div className="admin-form-grid">
+        <label className="admin-form-field"><span>Catalogue type</span><select value={catalogueType} onChange={e => setCatalogueType(e.target.value as "hamper" | "product" | "addon")}><option value="hamper">Hamper · Pre-configured gift set</option><option value="product">Product · Used to build custom hampers</option><option value="addon">Add-on · Optional extra for a hamper</option></select></label>
+        <div className="admin-form-field wide"><span>Fixed hamper contents *</span><small>Choose the products and optional add-ons included in this hamper. Customers cannot change these contents.</small><div className="hamper-component-picker">{products.filter(p=>p.status==="published").map(p=>{const key=(p.catalogue_type==="addon"?"addon":"product")+":"+p.id;return <label key={key}><span>{p.name} <small>{p.catalogue_type==="addon"?"Add-on":"Product"}</small></span><input type="number" min="0" step="1" value={hamperComponents[key]||0} onChange={e=>setHamperComponents(current=>({...current,[key]:Math.max(0,Math.floor(Number(e.target.value)||0))}))}/></label>;})}</div></div><label className="admin-form-field"><span>{catalogueType === "hamper" ? "Hamper name *" : catalogueType === "addon" ? "Add-on name *" : "Product name *"}</span><input required value={name} onChange={e => setName(e.target.value)} placeholder="The Heirloom Edit"/></label>
         <label className="admin-form-field"><span>Price (INR) *</span><input required type="number" min="0" step="1" value={price} onChange={e => setPrice(e.target.value)} placeholder="7500"/></label>
         <label className="admin-form-field"><span>Category</span><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose a category</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label className="admin-form-field"><span>Visibility</span><select value={status} onChange={e => setStatus(e.target.value as "draft" | "published")}><option value="draft">Draft · Hidden from website</option><option value="published">Published · Visible on website</option></select></label>
         <label className="admin-form-field wide"><span>Description</span><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder="A concise description of the hamper and its details."/></label>
         <label className="admin-form-field wide"><span>Product images · JPG, PNG or WebP · Up to 5 MB each</span><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setImages(Array.from(e.target.files || []))}/><small>{images.length ? images.map(f => f.name).join(", ") : "Select one or more images to upload to Supabase Storage."}</small></label>
-      </div><div className="admin-actions"><button type="button" className="button button-outline" onClick={clearEditor}>Clear</button><button type="submit" className="button" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Save catalogue item"}</button></div></form></div>}
+      </div><div className="admin-actions"><button type="button" className="button button-outline" onClick={clearEditor}>Clear</button><button type="submit" className="button" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : catalogueType === "hamper" ? "Save hamper" : "Save catalogue item"}</button></div></form></div>}
       {selectedEnquiry && <div className="admin-detail-backdrop" role="presentation" onClick={()=>setSelectedEnquiry(null)}>
         <section className="admin-detail-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-detail-title" onClick={event=>event.stopPropagation()}>
           <div className="admin-panel-heading"><div><div className="eyebrow">Complete customer brief</div><h2 id="enquiry-detail-title">{selectedEnquiry.customers?.full_name || "Customer enquiry"}</h2><small>{new Date(selectedEnquiry.created_at).toLocaleString("en-IN")} · {selectedEnquiry.id}</small></div><button type="button" className="button button-outline" onClick={()=>setSelectedEnquiry(null)}>Close ✕</button></div>
