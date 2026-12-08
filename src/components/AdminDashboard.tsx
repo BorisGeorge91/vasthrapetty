@@ -7,7 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string; slug: string };
-type Product = { id: string; name: string; description: string | null; price: number | string; status: string; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
+type Product = { id: string; name: string; description: string | null; price: number | string; status: string; catalogue_type: "product" | "addon"; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
 type Payment = { id: string; enquiry_id: string; amount: number | string; currency: string; provider: string; payment_method: string | null; status: string; provider_order_id: string | null; provider_payment_id: string | null; gateway_fee: number | string | null; settlement_amount: number | string | null; refunded_amount: number | string; created_at: string; paid_at: string | null; settled_at: string | null; refunded_at: string | null };
 type Enquiry = { id: string; created_at: string; status: string; order_stage: string; demo_payment_status: "not_attempted" | "failed" | "succeeded"; demo_payment_amount: number | null; demo_payment_attempt_count: number; demo_payment_updated_at: string | null; occasion: string | null; budget: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; delivery_latitude?: number | null; delivery_longitude?: number | null; notes: string | null; original_form_payload?: Record<string, unknown> | null; customers?: { full_name: string | null; whatsapp_number: string | null; email: string | null } | null; enquiry_items?: { product_name_snapshot: string; unit_price_snapshot: number | null; quantity?: number }[]; enquiry_addons?: { addon_name: string }[]; gift_packages?: { id: string; package_number: number; preparation_status: string; dispatch_status: string; customer_confirmation_status: string; review_status: string; review_rating: number | null; recipient_name: string | null; occasion: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; recipient_message: string | null; delivery_instructions: string | null; gift_package_items?: { product_name_snapshot: string; unit_price_snapshot: number; quantity: number }[]; gift_package_addons?: { addon_name: string; quantity: number }[] }[] };
 const money = (n: number | string) => "₹" + Number(n || 0).toLocaleString("en-IN");
@@ -38,6 +38,7 @@ export default function AdminDashboard() {
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState<"draft" | "published">("draft");
+  const [catalogueType, setCatalogueType] = useState<"product" | "addon">("product");
   const [images, setImages] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState("all");
@@ -146,12 +147,12 @@ export default function AdminDashboard() {
   async function signOut() { await db?.auth.signOut(); setTab("overview"); }
   function clearEditor() {
     setEditingId(null); setName(""); setDescription(""); setPrice("");
-    setCategoryId(categories[0]?.id || ""); setStatus("draft"); setImages([]);
+    setCategoryId(categories[0]?.id || ""); setStatus("draft"); setCatalogueType("product"); setImages([]);
   }
   function editProduct(product: Product) {
     setEditingId(product.id); setName(product.name); setDescription(product.description || "");
     setPrice(String(product.price)); setCategoryId(product.category_id || "");
-    setStatus(product.status === "published" ? "published" : "draft"); setImages([]);
+    setStatus(product.status === "published" ? "published" : "draft"); setCatalogueType(product.catalogue_type || "product"); setImages([]);
     setTab("add"); setMessage("");
   }
 
@@ -161,7 +162,7 @@ export default function AdminDashboard() {
     try {
       if (!name.trim() || price === "" || Number(price) < 0) throw new Error("Enter a product name and a valid price.");
       if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
-      const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), currency: "INR", category_id: categoryId || null, status };
+      const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), currency: "INR", category_id: categoryId || null, status, catalogue_type: catalogueType };
       let productId = editingId;
       if (productId) {
         const { error } = await db.from("products").update(payload).eq("id", productId);
@@ -261,17 +262,18 @@ export default function AdminDashboard() {
         <div className="admin-demo-note"><b>Demo checkout activity is separate.</b> Demo successes and failures are test simulations only. They are not included in collected, refunded, fees or net settlement figures.</div>
       </div>}
       {tab === "products" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Your catalogue</h2><button className="button" onClick={() => { clearEditor(); setTab("add"); }}>Add a product +</button></div>
-        {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button></div></div></article>; })}</div>}
+        {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button></div></div></article>; })}</div>}
         {!products.length && !loading && <p>No products yet. Add your first catalogue item.</p>}
       </div>}
       {tab === "add" && <div className="admin-panel"><h2>{editingId ? "Product details" : "New catalogue item"}</h2><form onSubmit={saveProduct}><div className="admin-form-grid">
-        <label className="admin-form-field"><span>Product / hamper name *</span><input required value={name} onChange={e => setName(e.target.value)} placeholder="The Heirloom Edit"/></label>
+        <label className="admin-form-field"><span>Catalogue type</span><select value={catalogueType} onChange={e => setCatalogueType(e.target.value as "product" | "addon")}><option value="product">Product · Used to build custom hampers</option><option value="addon">Add-on · Optional extra for a hamper</option></select></label>
+        <label className="admin-form-field"><span>Product / add-on name *</span><input required value={name} onChange={e => setName(e.target.value)} placeholder="The Heirloom Edit"/></label>
         <label className="admin-form-field"><span>Price (INR) *</span><input required type="number" min="0" step="1" value={price} onChange={e => setPrice(e.target.value)} placeholder="7500"/></label>
         <label className="admin-form-field"><span>Category</span><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose a category</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label className="admin-form-field"><span>Visibility</span><select value={status} onChange={e => setStatus(e.target.value as "draft" | "published")}><option value="draft">Draft · Hidden from website</option><option value="published">Published · Visible on website</option></select></label>
         <label className="admin-form-field wide"><span>Description</span><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder="A concise description of the hamper and its details."/></label>
         <label className="admin-form-field wide"><span>Product images · JPG, PNG or WebP · Up to 5 MB each</span><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setImages(Array.from(e.target.files || []))}/><small>{images.length ? images.map(f => f.name).join(", ") : "Select one or more images to upload to Supabase Storage."}</small></label>
-      </div><div className="admin-actions"><button type="button" className="button button-outline" onClick={clearEditor}>Clear</button><button type="submit" className="button" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Save product"}</button></div></form></div>}
+      </div><div className="admin-actions"><button type="button" className="button button-outline" onClick={clearEditor}>Clear</button><button type="submit" className="button" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Save catalogue item"}</button></div></form></div>}
       {selectedEnquiry && <div className="admin-detail-backdrop" role="presentation" onClick={()=>setSelectedEnquiry(null)}>
         <section className="admin-detail-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-detail-title" onClick={event=>event.stopPropagation()}>
           <div className="admin-panel-heading"><div><div className="eyebrow">Complete customer brief</div><h2 id="enquiry-detail-title">{selectedEnquiry.customers?.full_name || "Customer enquiry"}</h2><small>{new Date(selectedEnquiry.created_at).toLocaleString("en-IN")} · {selectedEnquiry.id}</small></div><button type="button" className="button button-outline" onClick={()=>setSelectedEnquiry(null)}>Close ✕</button></div>
