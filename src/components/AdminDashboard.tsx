@@ -246,14 +246,36 @@ export default function AdminDashboard() {
         if (error) throw error;
         productId = data.id;
       }
-      for (let index = 0; index < images.length; index++) {
-        const file = images[index];
-        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = "products/" + productId + "/" + crypto.randomUUID() + "." + ext;
-        const { error: uploadError } = await db.storage.from("product-images").upload(path, file, { contentType: file.type });
-        if (uploadError) throw uploadError;
-        const { error: imageError } = await db.from("product_images").insert({ product_id: productId, storage_path: path, alt_text: name.trim(), display_order: index });
-        if (imageError) throw imageError;
+      if (images.length > 0) {
+        // A newly selected image set replaces the previous set. Upload first so a failed
+        // upload never removes the currently displayed product image.
+        const { data: previousImages, error: previousError } = await db.from("product_images").select("storage_path").eq("product_id", productId);
+        if (previousError) throw previousError;
+        const uploadedPaths: string[] = [];
+        try {
+          for (let index = 0; index < images.length; index++) {
+            const file = images[index];
+            const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+            const path = "products/" + productId + "/" + crypto.randomUUID() + "." + ext;
+            const { error: uploadError } = await db.storage.from("product-images").upload(path, file, { contentType: file.type });
+            if (uploadError) throw uploadError;
+            uploadedPaths.push(path);
+          }
+          const { error: imageInsertError } = await db.from("product_images").insert(uploadedPaths.map((storage_path, display_order) => ({
+            product_id: productId, storage_path, alt_text: name.trim(), display_order
+          })));
+          if (imageInsertError) throw imageInsertError;
+        } catch (uploadOrInsertError) {
+          if (uploadedPaths.length) await db.storage.from("product-images").remove(uploadedPaths);
+          throw uploadOrInsertError;
+        }
+        const oldPaths = (previousImages || []).map(item => item.storage_path);
+        if (oldPaths.length) {
+          const { error: deleteRowsError } = await db.from("product_images").delete().eq("product_id", productId).in("storage_path", oldPaths);
+          if (deleteRowsError) throw deleteRowsError;
+          const { error: deleteFilesError } = await db.storage.from("product-images").remove(oldPaths);
+          if (deleteFilesError) throw deleteFilesError;
+        }
       }
       await loadData();
       setMessage(editingId ? "Product updated successfully." : "Product added successfully.");
