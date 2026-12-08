@@ -53,6 +53,57 @@ const blank: EnquiryData = {
   name:"", phone:"", email:"", brief:"",
 };
 const steps = ["Gifting arrangement","Choose your hampers","Your details","Review & submit"];
+function AddressAutocompleteInput({ value, postcode, onChange, onSelect, placeholder }: {
+  value: string; postcode: string;
+  onChange: (value: string) => void;
+  onSelect: (place: { formattedAddress: string; postcode: string; latitude: number; longitude: number }) => void;
+  placeholder: string;
+}) {
+  const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const sessionToken = useRef<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); controller.current?.abort(); }, []);
+  function handleChange(next: string) {
+    onChange(next); setSuggestions([]); setError(""); controller.current?.abort();
+    if (timer.current) clearTimeout(timer.current);
+    if (next.trim().length < 3) { setBusy(false); sessionToken.current = null; return; }
+    if (!sessionToken.current) sessionToken.current = crypto.randomUUID();
+    setBusy(true);
+    const query = next.trim();
+    timer.current = setTimeout(async () => {
+      const request = new AbortController(); controller.current = request;
+      try {
+        const response = await fetch("/api/places/autocomplete", { method: "POST", headers: { "Content-Type": "application/json" }, signal: request.signal, body: JSON.stringify({ input: query, sessionToken: sessionToken.current }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Address suggestions are unavailable.");
+        if (!request.signal.aborted) setSuggestions(result.suggestions || []);
+      } catch (e) {
+        if (!(e instanceof DOMException && e.name === "AbortError")) setError(e instanceof Error ? e.message : "Address suggestions are unavailable.");
+      } finally { if (!request.signal.aborted) setBusy(false); }
+    }, 300);
+  }
+  async function selectSuggestion(item: AddressSuggestion) {
+    if (timer.current) clearTimeout(timer.current); controller.current?.abort(); setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/places/details", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ placeId: item.placeId, sessionToken: sessionToken.current }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "We couldn't verify that address.");
+      onSelect(result.place); setSuggestions([]); sessionToken.current = null;
+    } catch (e) { setError(e instanceof Error ? e.message : "We couldn't verify that address."); }
+    finally { setBusy(false); }
+  }
+  return <div className="address-autocomplete">
+    <input value={value} onChange={e => handleChange(e.target.value)} placeholder={placeholder} autoComplete="off" aria-autocomplete="list" aria-expanded={suggestions.length > 0}/>
+    {busy && <small className="address-search-status">Searching addresses…</small>}
+    {suggestions.length > 0 && <ul className="address-suggestions" role="listbox">{suggestions.map(item => <li key={item.placeId}><button type="button" role="option" onClick={() => selectSuggestion(item)}>{item.text}</button></li>)}</ul>}
+    {error && <small className="address-search-error">{error}</small>}
+    {postcode && <small className="address-search-status">PIN code detected: {postcode}</small>}
+  </div>;
+}
+
 export default function Storefront({ products, addons = [], curatedHampers = [] }: { products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
   const [step,setStep] = useState(0);
   const [giftingArrangement,setGiftingArrangement] = useState<"one_hamper"|"multiple_same_recipient"|"multiple_recipients"| "">("");
@@ -399,7 +450,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
               <p>These additions will be included only in this recipient's package.</p>
               {addons.map(item=><label className="addon-choice" key={item.id}><input type="checkbox" checked={pkg.addons.includes(item.id)} onChange={()=>togglePackageAddon(pkg.id,item.id)}/><span>{item.name} · ₹{Number(item.price).toLocaleString("en-IN")}</span></label>)}
             </div>}
-            <label className="form-field"><span>Delivery address for {pkg.recipientName.trim() || `Package ${index+1}`}</span><input value={pkg.deliveryAddress} onChange={e=>updateGiftPackage(pkg.id,{deliveryAddress:e.target.value,deliveryLat:null,deliveryLon:null})} placeholder="Full address for this recipient"/></label>
+            <label className="form-field"><span>Delivery address for {pkg.recipientName.trim() || `Package ${index+1}`}</span><AddressAutocompleteInput value={pkg.deliveryAddress} postcode={pkg.deliveryPostcode} placeholder="Start typing the delivery address" onChange={value=>updateGiftPackage(pkg.id,{deliveryAddress:value,deliveryLat:null,deliveryLon:null,deliveryPostcode:""})} onSelect={place=>updateGiftPackage(pkg.id,{deliveryAddress:place.formattedAddress,deliveryPostcode:place.postcode,deliveryLat:place.latitude,deliveryLon:place.longitude})}/></label>
             {index>0&&<button type="button" className="quiet-action" onClick={()=>copyFirstAddress(pkg.id)}>Use the same address as Package 1</button>}
             <div className="two-fields"><label className="form-field"><span>PIN code</span><input value={pkg.deliveryPostcode} onChange={e=>updateGiftPackage(pkg.id,{deliveryPostcode:e.target.value})} placeholder="PIN code"/></label><label className="form-field"><span>Apartment / floor / landmark</span><input value={pkg.deliveryInstructions} onChange={e=>updateGiftPackage(pkg.id,{deliveryInstructions:e.target.value})} placeholder="Optional instructions"/></label></div>
             <label className="form-field"><span>Message for this recipient</span><textarea value={pkg.recipientMessage} onChange={e=>updateGiftPackage(pkg.id,{recipientMessage:e.target.value})} placeholder="A personal note to accompany this gift."/></label>
