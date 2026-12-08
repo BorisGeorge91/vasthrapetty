@@ -11,6 +11,7 @@ const enquirySchema = z.object({
   deliveryLat: z.number().min(-90).max(90).nullable().optional(),
   deliveryLon: z.number().min(-180).max(180).nullable().optional(),
   occasion: z.string().max(120).optional().default(""),
+  giftingArrangement: z.enum(["one_hamper","multiple_same_recipient","multiple_recipients"]).optional(),
   recipientBrief: z.string().max(2000).optional().default(""),
   selectedProduct: z.string().uuid().optional().or(z.literal("")).default(""),
   cartItems: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).max(20).optional().default([]),
