@@ -11,7 +11,7 @@ const enquirySchema = z.object({
   deliveryLat: z.number().min(-90).max(90).nullable().optional(),
   deliveryLon: z.number().min(-180).max(180).nullable().optional(),
   occasion: z.string().max(120).optional().default(""),
-  giftingArrangement: z.enum(["one_hamper","multiple_same_recipient","multiple_recipients"]).optional(),
+  giftingArrangement: z.enum(["one_hamper","multiple_same_recipient","multiple_recipients",""]).optional().default(""),
   recipientBrief: z.string().max(2000).optional().default(""),
   selectedProduct: z.string().uuid().optional().or(z.literal("")).default(""),
   cartItems: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).max(20).optional().default([]),
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   const parsed = enquirySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Please check the required contact details and try again.", details: parsed.error.flatten() },
+      { error: "Some submitted details could not be processed. Please try again.", details: parsed.error.flatten() },
       { status: 400 },
     );
   }
