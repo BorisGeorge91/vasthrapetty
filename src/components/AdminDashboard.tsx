@@ -45,24 +45,7 @@ export default function AdminDashboard() {
   const supabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 
   useEffect(() => {
-    async function updateOrderStage(enquiry: Enquiry, next: string) {
-    if (!db) return;
-    const { error } = await db.from("enquiries").update({ order_stage: next }).eq("id", enquiry.id);
-    if (error) { setError(error.message); return; }
-    setEnquiries(current => current.map(e => e.id === enquiry.id ? { ...e, order_stage: next } : e));
-    setSelectedEnquiry(current => current?.id === enquiry.id ? { ...current, order_stage: next } : current);
-    setMessage("Order funnel stage updated.");
-  }
-  async function updatePackageStage(packageId: string, field: "preparation_status" | "dispatch_status" | "customer_confirmation_status" | "review_status", value: string) {
-    if (!db) return;
-    const { error } = await db.from("gift_packages").update({ [field]: value, ...(field === "customer_confirmation_status" && value === "confirmed" ? { customer_confirmed_at: new Date().toISOString() } : {}), ...(field === "review_status" && value === "received" ? { review_received_at: new Date().toISOString() } : {}) }).eq("id", packageId);
-    if (error) { setError(error.message); return; }
-    setEnquiries(current => current.map(e => ({ ...e, gift_packages: e.gift_packages?.map(pkg => pkg.id === packageId ? { ...pkg, [field]: value } : pkg) })));
-    setSelectedEnquiry(current => current ? { ...current, gift_packages: current.gift_packages?.map(pkg => pkg.id === packageId ? { ...pkg, [field]: value } : pkg) } : current);
-    setMessage("Gift package lifecycle updated.");
-  }
-
-  if (!supabaseConfigured) return;
+    if (!supabaseConfigured) return;
     const client = createSupabaseBrowserClient();
     setDb(client);
     client.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null)).finally(() => setAuthLoading(false));
@@ -120,11 +103,12 @@ export default function AdminDashboard() {
   const packageCount = enquiries.reduce((sum, e) => sum + (e.gift_packages?.length || 0), 0);
   const upcomingPackages = enquiries.flatMap(e => (e.gift_packages || []).map(pkg => ({ ...pkg, customer: e.customers?.full_name || "Customer", enquiryId: e.id }))).filter(pkg => pkg.delivery_date && pkg.delivery_date >= new Date().toISOString().slice(0,10)).sort((x,y) => String(x.delivery_date).localeCompare(String(y.delivery_date))).slice(0,6);
   const giftPackages = enquiries.flatMap(enquiry => (enquiry.gift_packages || []).map(pkg => ({ ...pkg, enquiryId: enquiry.id })));
+  const paidEnquiryIds = new Set(successfulPayments.map(payment => payment.enquiry_id));
   const orderFunnel = [
-    { key: "enquiry_received", label: "Enquiries received", count: enquiries.filter(e => e.order_stage === "enquiry_received").length },
-    { key: "qualified", label: "Qualified", count: enquiries.filter(e => e.order_stage === "qualified").length },
-    { key: "order_confirmed", label: "Orders confirmed", count: enquiries.filter(e => e.order_stage === "order_confirmed").length },
-    { key: "payment_received", label: "Payment received", count: enquiries.filter(e => e.order_stage === "payment_received").length },
+    { key: "enquiry_received", label: "Enquiries received", count: enquiries.filter(e => e.order_stage !== "cancelled").length },
+    { key: "qualified", label: "Qualified", count: enquiries.filter(e => ["qualified","order_confirmed","payment_received"].includes(e.order_stage) || paidEnquiryIds.has(e.id)).length },
+    { key: "order_confirmed", label: "Orders confirmed", count: enquiries.filter(e => ["order_confirmed","payment_received"].includes(e.order_stage) || paidEnquiryIds.has(e.id)).length },
+    { key: "payment_received", label: "Payment received", count: paidEnquiryIds.size },
   ];
   const packageFunnel = [
     { label: "Preparing", count: giftPackages.filter(p => p.preparation_status !== "not_started").length },
@@ -134,6 +118,23 @@ export default function AdminDashboard() {
     { label: "Review received", count: giftPackages.filter(p => ["received","published"].includes(p.review_status)).length },
   ];
   const shownEnquiries = useMemo(() => filter === "all" ? enquiries : enquiries.filter(e => e.status === filter), [filter, enquiries]);
+
+  async function updateOrderStage(enquiry: Enquiry, next: string) {
+    if (!db) return;
+    const { error } = await db.from("enquiries").update({ order_stage: next }).eq("id", enquiry.id);
+    if (error) { setError(error.message); return; }
+    setEnquiries(current => current.map(e => e.id === enquiry.id ? { ...e, order_stage: next } : e));
+    setSelectedEnquiry(current => current?.id === enquiry.id ? { ...current, order_stage: next } : current);
+    setMessage("Order funnel stage updated.");
+  }
+  async function updatePackageStage(packageId: string, field: "preparation_status" | "dispatch_status" | "customer_confirmation_status" | "review_status", value: string) {
+    if (!db) return;
+    const { error } = await db.from("gift_packages").update({ [field]: value, ...(field === "customer_confirmation_status" && value === "confirmed" ? { customer_confirmed_at: new Date().toISOString() } : {}), ...(field === "review_status" && value === "received" ? { review_received_at: new Date().toISOString() } : {}) }).eq("id", packageId);
+    if (error) { setError(error.message); return; }
+    setEnquiries(current => current.map(e => ({ ...e, gift_packages: e.gift_packages?.map(pkg => pkg.id === packageId ? { ...pkg, [field]: value } : pkg) })));
+    setSelectedEnquiry(current => current ? { ...current, gift_packages: current.gift_packages?.map(pkg => pkg.id === packageId ? { ...pkg, [field]: value } : pkg) } : current);
+    setMessage("Gift package lifecycle updated.");
+  }
 
   async function signIn(event: FormEvent) {
     event.preventDefault(); if (!db) return;
