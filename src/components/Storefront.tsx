@@ -396,7 +396,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     </header>
     <section className="hero">
       <div className="hero-copy"><div className="eyebrow">Modern heritage · Quiet luxury · Timeless form</div><h1>Elegance in<br/><em>every detail.</em></h1><p>Thoughtfully curated hampers for moments worth remembering. Personal, considered gifts, brought together with care.</p><a className="button" href="#enquire">Create a meaningful gift <span>↗</span></a></div>
-      <div className="hero-art"><div className="hero-art-inner"><span className="hero-art-kicker">THE ART OF GIVING</span><span className="hero-art-initial">V</span><span className="hero-art-bottom">A CONSIDERED COLLECTION</span></div></div>
+      <div className="hero-art hero-video"><video className="hero-video-media" autoPlay muted loop playsInline preload="metadata" aria-label="Vasthrapetty collection film"><source src="/videos/vasthrapetty-hero.mp4" type="video/mp4"/>Your browser does not support HTML5 video.</video></div>
     </section>
     <section className="section" id="collection">
       <div className="section-heading"><div className="eyebrow">The collection</div><h2>How would you like<br/><em>to make someone feel special?</em></h2><p>Start by choosing the kind of hamper you'd like to create.</p></div>
