@@ -8,7 +8,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string; slug: string };
 type Product = { id: string; name: string; description: string | null; price: number | string; status: string; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
-type Enquiry = { id: string; created_at: string; status: string; occasion: string | null; budget: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; delivery_latitude?: number | null; delivery_longitude?: number | null; notes: string | null; original_form_payload?: Record<string, unknown> | null; customers?: { full_name: string | null; whatsapp_number: string | null; email: string | null } | null; enquiry_items?: { product_name_snapshot: string; unit_price_snapshot: number | null }[]; enquiry_addons?: { addon_name: string }[] };
+type Enquiry = { id: string; created_at: string; status: string; occasion: string | null; budget: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; delivery_latitude?: number | null; delivery_longitude?: number | null; notes: string | null; original_form_payload?: Record<string, unknown> | null; customers?: { full_name: string | null; whatsapp_number: string | null; email: string | null } | null; enquiry_items?: { product_name_snapshot: string; unit_price_snapshot: number | null; quantity?: number }[]; enquiry_addons?: { addon_name: string }[] };
 const money = (n: number | string) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -70,7 +70,7 @@ export default function AdminDashboard() {
     const [cats, prods, enqs] = await Promise.all([
       db.from("categories").select("id,name,slug").order("display_order"),
       db.from("products").select("id,name,description,price,status,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
-      db.from("enquiries").select("id,created_at,status,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot),enquiry_addons(addon_name)").order("created_at", { ascending: false }).limit(200),
+      db.from("enquiries").select("id,created_at,status,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name)").order("created_at", { ascending: false }).limit(200),
     ]);
     if (cats.error || prods.error || enqs.error) setError(cats.error?.message || prods.error?.message || enqs.error?.message || "Could not load workspace data.");
     setCategories((cats.data || []) as Category[]);
@@ -213,7 +213,7 @@ export default function AdminDashboard() {
           </div>
           <div className="admin-detail-section"><h3>Questionnaire responses</h3>
             {Object.entries(selectedEnquiry.original_form_payload || {}).filter(([key])=>!["website","name","phone","email","city","pin","deliveryLat","deliveryLon","deliveryDate","occasion","budget","addons","selectedProduct","brief","deliveryPlaceId"].includes(key)).map(([key,value])=><div className="admin-detail-answer" key={key}><b>{key.replace(/([A-Z])/g," $1").replace(/^./,s=>s.toUpperCase())}</b><span>{Array.isArray(value)?value.join(", "):String(value ?? "—") || "—"}</span></div>)}
-            <div className="admin-detail-answer"><b>Selected hamper</b><span>{selectedEnquiry.enquiry_items?.map(item=>item.product_name_snapshot+" ("+money(item.unit_price_snapshot || 0)+")").join(", ") || "No existing hamper selected"}</span></div>
+            <div className="admin-detail-answer"><b>Selected hamper</b><span>{selectedEnquiry.enquiry_items?.map(item=>item.product_name_snapshot+" × "+(item.quantity || 1)+" ("+money(item.unit_price_snapshot || 0)+" each)").join(", ") || "No existing hamper selected"}</span></div>
             <div className="admin-detail-answer"><b>Hamper additions</b><span>{selectedEnquiry.enquiry_addons?.map(item=>item.addon_name).join(", ") || "None selected"}</span></div>
             <div className="admin-detail-answer"><b>Additional notes</b><span>{selectedEnquiry.notes || "None"}</span></div>
             <div className="admin-detail-answer"><b>Delivery instructions</b><span>{String(selectedEnquiry.original_form_payload?.deliveryInstructions || "None")}</span></div>
@@ -224,7 +224,7 @@ export default function AdminDashboard() {
         {loading ? <p>Loading enquiries…</p> : shownEnquiries.length ? <div className="admin-enquiries">{shownEnquiries.map(enquiry => <article className="admin-enquiry" key={enquiry.id}><div className="admin-enquiry-heading"><div><small>{new Date(enquiry.created_at).toLocaleString("en-IN")}</small><h3>{enquiry.customers?.full_name || "Customer enquiry"}</h3><p>{enquiry.customers?.whatsapp_number || enquiry.customers?.email || "No contact details provided"}</p><button type="button" className="quiet-action" onClick={()=>setSelectedEnquiry(enquiry)}>View full questionnaire ↗</button></div><select value={enquiry.status} onChange={e => updateEnquiryStatus(enquiry, e.target.value)}>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
           <div className="enquiry-facts"><span><b>Occasion</b>{enquiry.occasion || "Not specified"}</span><span><b>Budget</b>{enquiry.budget || "Not specified"}</span><span><b>Delivery date</b>{enquiry.delivery_date || "Not specified"}</span></div>
           <p className="enquiry-address">{enquiry.delivery_address || "No delivery address provided"} {enquiry.delivery_postcode || ""}</p>
-          {enquiry.enquiry_items?.map((item, i) => <p className="enquiry-detail" key={i}>Selected hamper: {item.product_name_snapshot} {item.unit_price_snapshot !== null ? "· " + money(item.unit_price_snapshot) : ""}</p>)}
+          {enquiry.enquiry_items?.map((item, i) => <p className="enquiry-detail" key={i}>{item.quantity && item.quantity > 1 ? `${item.quantity} × ` : ""} {item.product_name_snapshot} {item.unit_price_snapshot !== null ? "· " + money(item.unit_price_snapshot) + " each" : ""}</p>)}
           {enquiry.enquiry_addons?.length ? <p className="enquiry-detail">Add-ons: {enquiry.enquiry_addons.map(a => a.addon_name).join(", ")}</p> : null}
           {enquiry.notes && <p className="enquiry-detail">Notes: {enquiry.notes}</p>}
         </article>)}</div> : <p>No enquiries in this view.</p>}
