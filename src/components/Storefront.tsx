@@ -194,6 +194,40 @@ export default function Storefront({ products }: { products: Product[] }) {
   function toggleAddon(item:string) {
     setForm(current=>({...current,addons:current.addons.includes(item)?current.addons.filter(x=>x!==item):[...current.addons,item]}));
   }
+  function updateGiftPackage(id: string, patch: Partial<GiftPackageDraft>) {
+    setGiftPackages(current => current.map(pkg => pkg.id === id ? { ...pkg, ...patch } : pkg));
+  }
+  function splitGiftUnit(packageId: string, productId: string) {
+    setGiftPackages(current => {
+      const source = current.find(pkg => pkg.id === packageId);
+      const line = source?.items.find(item => item.productId === productId);
+      if (!source || !line || line.quantity <= 1) return current;
+      return [
+        ...current.map(pkg => pkg.id !== packageId ? pkg : { ...pkg, items: pkg.items.map(item => item.productId === productId ? { ...item, quantity: item.quantity - 1 } : item) }),
+        { ...source, id: crypto.randomUUID(), items: [{ productId, quantity: 1 }], addons: [], recipientName: "", recipientMessage: "" }
+      ];
+    });
+  }
+  function removeGiftPackage(id: string) {
+    setGiftPackages(current => {
+      const removed = current.find(pkg => pkg.id === id);
+      const remaining = current.filter(pkg => pkg.id !== id);
+      if (!removed || !remaining.length) return current;
+      const first = remaining[0];
+      const merged = [...first.items];
+      for (const line of removed.items) {
+        const existing = merged.find(item => item.productId === line.productId);
+        if (existing) existing.quantity += line.quantity;
+        else merged.push({ ...line });
+      }
+      return remaining.map((pkg, index) => index === 0 ? { ...pkg, items: merged } : pkg);
+    });
+  }
+  function togglePackageAddon(packageId: string, item: string) {
+    setGiftPackages(current => current.map(pkg => pkg.id !== packageId ? pkg : {
+      ...pkg, addons: pkg.addons.includes(item) ? pkg.addons.filter(value => value !== item) : [...pkg.addons, item]
+    }));
+  }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step < 4) { setStep(current => Math.min(4, current + 1)); return; }
