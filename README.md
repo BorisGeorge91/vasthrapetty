@@ -49,13 +49,12 @@ From `/admin`, an authorised admin can add a product, set a description, categor
 
 ## Customer enquiries
 
-The six-step enquiry journey preserves the requested order:
-1. Preferred hamper budget (Question 2)
-2. Delivery date and address/location
-3. Occasion (Question 1)
-4. Browse published hampers (Question 3)
-5. Custom hamper additions (Question 4)
-6. Customer contact details
+The five-step enquiry journey is:
+1. Delivery date and address/location
+2. Occasion and recipient preferences
+3. Browse and select hampers
+4. Custom hamper additions
+5. Customer contact details
 
 All form questions remain optional. The enquiry record retains the original submitted payload as JSONB in addition to queryable fields and related selected products/add-ons. Delivery coordinates are stored when the customer chooses an address suggestion.
 
