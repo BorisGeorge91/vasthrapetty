@@ -141,3 +141,13 @@
 .gift-allocation-summary>div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #eee8df;color:#665e54}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:560px){.gift-package-card{padding:12px}.gift-package-card-heading h4{font-size:20px}.gift-allocation-row input{width:64px}}
+
+
+/* Gifting arrangement selector */
+.gift-arrangement-options{display:grid;gap:10px;margin:18px 0}
+.gift-arrangement-choice{display:flex;align-items:flex-start;gap:12px;border:1px solid #e3dbd0;background:#fcfaf7;padding:16px;cursor:pointer}
+.gift-arrangement-choice.selected{border-color:#8e7a62;background:#f4f0e9}
+.gift-arrangement-choice input{margin-top:3px;accent-color:#76634e}
+.gift-arrangement-choice span{display:flex;flex-direction:column;gap:5px}
+.gift-arrangement-choice b{font-size:12px;font-weight:600;color:var(--ink)}
+.gift-arrangement-choice small{font-size:10px;line-height:1.5;color:#81786d}
