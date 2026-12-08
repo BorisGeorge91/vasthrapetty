@@ -6,6 +6,8 @@ const enquirySchema = z.object({
   budget: z.string().max(80).optional().default(""),
   deliveryDate: z.string().max(10).optional().default(""),
   city: z.string().max(1200).optional().default(""),
+  deliveryPlaceId: z.string().max(256).optional().default(""),
+  deliveryInstructions: z.string().max(1200).optional().default(""),
   pin: z.string().max(20).optional().default(""),
   deliveryLat: z.number().min(-90).max(90).nullable().optional(),
   deliveryLon: z.number().min(-180).max(180).nullable().optional(),
