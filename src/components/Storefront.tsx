@@ -15,7 +15,7 @@ type Product = {
   isCuratedHamper?: boolean;
 };
 type CuratedHamper = { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] };
-type CartLine = { productId: string; quantity: number };
+type CartLine = { productId: string; quantity: number; hamperId?: string };
 type GiftPackageDraft = {
   id: string;
   hamperType: "custom" | "curated";
@@ -136,6 +136,14 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     }
     return null;
   }).filter((line): line is CartLine & {product:Product}=>Boolean(line)),[cart,products,curatedHampers]);
+  const customCartGroups = useMemo(() => {
+    const groups = new Map<string, (typeof cartProducts)[number][]>();
+    for (const line of cartProducts.filter(item => !item.product.isCuratedHamper)) {
+      const key = line.hamperId || "legacy-custom";
+      groups.set(key, [...(groups.get(key) || []), line]);
+    }
+    return Array.from(groups.entries()).map(([id, lines], index) => ({ id, lines, title: `Custom hamper ${index + 1}` }));
+  }, [cartProducts]);
   const cartCount = cartProducts.reduce((sum,line)=>sum+line.quantity,0);
   const cartTotal = cartProducts.reduce((sum,line)=>sum+Number(line.product.price)*line.quantity,0);
   const visibleSuggestions = form.city.trim().length >= 3 && !form.deliveryPlaceId ? suggestions : [];
@@ -260,24 +268,17 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   }
   function addHamperDraftToCart() {
     if (!hamperDraft.length) return;
-    setCart(current => {
-      const next = [...current];
-      for (const draftLine of hamperDraft) {
-        const existing = next.find(line => line.productId === draftLine.productId);
-        if (existing) existing.quantity = Math.min(20, existing.quantity + draftLine.quantity);
-        else next.push({ ...draftLine });
-      }
-      return next;
-    });
+    const hamperId = crypto.randomUUID();
+    setCart(current => [...current, ...hamperDraft.map(line => ({ ...line, hamperId }))]);
     setHamperDraft([]);
     setCartOpen(true);
   }
-  function updateCartQuantity(productId: string, quantity: number) {
+  function updateCartQuantity(productId: string, quantity: number, hamperId?: string) {
     if (quantity < 1) {
-      setCart(current => current.filter(line => line.productId !== productId));
+      setCart(current => current.filter(line => !(line.productId === productId && line.hamperId === hamperId)));
       return;
     }
-    setCart(current => current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, quantity) } : line));
+    setCart(current => current.map(line => line.productId === productId && line.hamperId === hamperId ? { ...line, quantity: Math.min(20, quantity) } : line));
   }
   function toggleAddon(item:string) {
     setForm(current=>({...current,addons:current.addons.includes(item)?current.addons.filter(x=>x!==item):[...current.addons,item]}));
@@ -432,7 +433,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
             <div className="hamper-builder-heading"><div><div className="eyebrow">Your selection</div><h4>Your hamper</h4></div><span className="hamper-builder-count">{hamperDraft.reduce((sum,line)=>sum+line.quantity,0)} items</span></div>
             {hamperDraft.length>0 ? <div className="hamper-builder-lines">{hamperDraft.map(line=>{const item=[...products,...addons].find(product=>product.id===line.productId);return item?<div className="hamper-builder-line" key={line.productId}><div className="hamper-builder-item"><span>{item.name}</span><small>₹{Number(item.price).toLocaleString("en-IN")} each</small></div><div className="hamper-builder-controls"><div className="hamper-builder-quantity"><button type="button" aria-label={"Remove one "+item.name} onClick={()=>updateHamperDraftQuantity(line.productId,line.quantity-1)}>−</button><span>{line.quantity}</span><button type="button" aria-label={"Add one "+item.name} onClick={()=>updateHamperDraftQuantity(line.productId,line.quantity+1)} disabled={line.quantity>=20}>＋</button></div><button type="button" className="hamper-builder-remove" onClick={()=>updateHamperDraftQuantity(line.productId,0)}>Remove</button></div><strong className="hamper-builder-subtotal">₹{(Number(item.price)*line.quantity).toLocaleString("en-IN")}</strong></div>:null;})}</div> : <p className="hamper-builder-empty">Your hamper is empty. Add products or finishing touches from the collection above.</p>}
             <div className="hamper-builder-footer"><span>Estimated hamper subtotal</span><strong>₹{hamperDraft.reduce((sum,line)=>{const item=[...products,...addons].find(product=>product.id===line.productId);return sum+(item?Number(item.price)*line.quantity:0);},0).toLocaleString("en-IN")}</strong></div>
-            <button type="button" className="button hamper-builder-confirm" disabled={!hamperDraft.length} onClick={addHamperDraftToCart}>Confirm hamper & add to cart <span>↗</span></button>
+            <button type="button" className="button hamper-builder-confirm" disabled={!hamperDraft.length} onClick={addHamperDraftToCart}>Confirm hamper & add to cart <span>↗</span></button>{cart.some(line=>line.hamperId) && <button type="button" className="button button-outline hamper-builder-new" onClick={()=>{setHamperDraft([]);document.getElementById("collection")?.scrollIntoView({behavior:"smooth",block:"start"});}}>＋ Create another custom hamper</button>}
           </div>
         </>}
       </>}
@@ -507,19 +508,19 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       </div>
     </section>
     {cartOpen&&<div className="cart-backdrop" role="presentation" onClick={()=>setCartOpen(false)}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Your shopping bag" onClick={event=>event.stopPropagation()}><div className="cart-drawer-heading"><div><div className="eyebrow">Your selection</div><h2>Your shopping bag</h2></div><button type="button" className="cart-close" onClick={()=>setCartOpen(false)} aria-label="Close cart">×</button></div>{cartProducts.length===0?<div className="cart-empty"><p>Your bag is waiting for something thoughtful.</p><button type="button" className="button" onClick={()=>{setCartOpen(false);document.getElementById("collection")?.scrollIntoView({behavior:"smooth"});}}>Explore the collection</button></div>:<><div className="cart-lines">
-            {cartProducts.some(line=>!line.product.isCuratedHamper) && <section className="cart-hamper-card">
-              <div className="cart-hamper-heading"><div><div className="eyebrow">Build your own</div><h3>Your custom hamper</h3></div><span className="cart-hamper-count">{cartProducts.filter(line=>!line.product.isCuratedHamper).reduce((sum,line)=>sum+line.quantity,0)} items</span></div>
-              <div className="cart-hamper-contents">{cartProducts.filter(line=>!line.product.isCuratedHamper).map(line=><div className="cart-hamper-item" key={line.productId}>
+            {customCartGroups.map((group,index)=><section className="cart-hamper-card" key={group.id}>
+              <div className="cart-hamper-heading"><div><div className="eyebrow">Build your own · hamper {index+1}</div><h3>{group.title}</h3></div><span className="cart-hamper-count">{group.lines.reduce((sum,line)=>sum+line.quantity,0)} items</span></div>
+              <div className="cart-hamper-contents">{group.lines.map(line=><div className="cart-hamper-item" key={line.productId}>
                 <div className="cart-line-image">{line.product.imageUrl?<Image src={line.product.imageUrl} alt={line.product.name} width={100} height={100} unoptimized/>:<span>V</span>}</div>
-                <div className="cart-line-info"><b>{line.product.name}</b><span>₹{Number(line.product.price).toLocaleString("en-IN")} each</span><div className="cart-quantity"><button type="button" onClick={()=>updateCartQuantity(line.productId,line.quantity-1)} aria-label={"Decrease "+line.product.name+" quantity"}>−</button><span>{line.quantity}</span><button type="button" onClick={()=>updateCartQuantity(line.productId,line.quantity+1)} aria-label={"Increase "+line.product.name+" quantity"} disabled={line.quantity>=20}>＋</button><button type="button" className="cart-remove" onClick={()=>updateCartQuantity(line.productId,0)}>Remove</button></div></div><strong>₹{(Number(line.product.price)*line.quantity).toLocaleString("en-IN")}</strong>
+                <div className="cart-line-info"><b>{line.product.name}</b><span>₹{Number(line.product.price).toLocaleString("en-IN")} each</span><div className="cart-quantity"><button type="button" onClick={()=>updateCartQuantity(line.productId,line.quantity-1,line.hamperId)} aria-label={"Decrease "+line.product.name+" quantity"}>−</button><span>{line.quantity}</span><button type="button" onClick={()=>updateCartQuantity(line.productId,line.quantity+1,line.hamperId)} aria-label={"Increase "+line.product.name+" quantity"} disabled={line.quantity>=20}>＋</button><button type="button" className="cart-remove" onClick={()=>updateCartQuantity(line.productId,0,line.hamperId)}>Remove</button></div></div><strong>₹{(Number(line.product.price)*line.quantity).toLocaleString("en-IN")}</strong>
               </div>)}</div>
-              <div className="cart-hamper-subtotal"><span>Custom hamper subtotal</span><strong>₹{cartProducts.filter(line=>!line.product.isCuratedHamper).reduce((sum,line)=>sum+Number(line.product.price)*line.quantity,0).toLocaleString("en-IN")}</strong></div>
-            </section>}
-            {cartProducts.filter(line=>line.product.isCuratedHamper).map(line=><section className="cart-hamper-card cart-curated-card" key={line.productId}>
+              <div className="cart-hamper-subtotal"><span>{group.title} subtotal</span><strong>₹{group.lines.reduce((sum,line)=>sum+Number(line.product.price)*line.quantity,0).toLocaleString("en-IN")}</strong></div>
+            </section>)}
+                        {cartProducts.filter(line=>line.product.isCuratedHamper).map(line=><section className="cart-hamper-card cart-curated-card" key={line.productId}>
               <div className="cart-hamper-heading"><div><div className="eyebrow">Ready-made selection</div><h3>Curated hamper</h3></div><span className="cart-hamper-count">{line.quantity} {line.quantity===1?"hamper":"hampers"}</span></div>
               <div className="cart-hamper-item"><div className="cart-line-image">{line.product.imageUrl?<Image src={line.product.imageUrl} alt={line.product.name} width={100} height={100} unoptimized/>:<span>V</span>}</div><div className="cart-line-info"><b>{line.product.name}</b><span>₹{Number(line.product.price).toLocaleString("en-IN")} each</span><div className="cart-quantity"><button type="button" onClick={()=>updateCartQuantity(line.productId,line.quantity-1)} aria-label="Decrease hamper quantity">−</button><span>{line.quantity}</span><button type="button" onClick={()=>updateCartQuantity(line.productId,line.quantity+1)} aria-label="Increase hamper quantity" disabled={line.quantity>=20}>＋</button><button type="button" className="cart-remove" onClick={()=>updateCartQuantity(line.productId,0)}>Remove</button></div></div><strong>₹{(Number(line.product.price)*line.quantity).toLocaleString("en-IN")}</strong></div>
             </section>)}
-          </div><div className="cart-total"><span>Estimated hamper total</span><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><p className="cart-disclaimer">Delivery and any custom additions will be discussed with our team.</p><button type="button" className="button cart-checkout" onClick={()=>{setCartOpen(false);setGiftPackages(current=>{const base=current[0];const common={recipientName:"",occasion:base?.occasion||form.occasion,deliveryDate:base?.deliveryDate||form.deliveryDate,deliveryAddress:base?.deliveryAddress||form.city,deliveryPostcode:base?.deliveryPostcode||form.pin,deliveryLat:base?.deliveryLat??form.deliveryLat,deliveryLon:base?.deliveryLon??form.deliveryLon,deliveryInstructions:base?.deliveryInstructions||form.deliveryInstructions,recipientMessage:"",notes:"",addons:[] as string[]};const next:GiftPackageDraft[]=[];const customItems=cartProducts.filter(line=>!line.product.isCuratedHamper).map(line=>({productId:line.productId,quantity:line.quantity}));if(customItems.length)next.push({id:crypto.randomUUID(),hamperType:"custom",curatedHamperId:"",...common,items:customItems});for(const line of cartProducts.filter(item=>item.product.isCuratedHamper)){const hamperId=line.productId.slice("curated-hamper:".length);for(let count=0;count<line.quantity;count++)next.push({id:crypto.randomUUID(),hamperType:"curated",curatedHamperId:hamperId,...common,items:[]});}return [...current,...next];});setStep(0);document.getElementById("enquire")?.scrollIntoView({behavior:"smooth"});}}>Continue to recipients & delivery ↗</button><button type="button" className="cart-clear" onClick={()=>setCart([])}>Clear bag</button></>}</aside></div>}
+          </div><div className="cart-total"><span>Estimated hamper total</span><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><p className="cart-disclaimer">Delivery and any custom additions will be discussed with our team.</p><button type="button" className="button cart-checkout" onClick={()=>{setCartOpen(false);setGiftPackages(current=>{const base=current[0];const common={recipientName:"",occasion:base?.occasion||form.occasion,deliveryDate:base?.deliveryDate||form.deliveryDate,deliveryAddress:base?.deliveryAddress||form.city,deliveryPostcode:base?.deliveryPostcode||form.pin,deliveryLat:base?.deliveryLat??form.deliveryLat,deliveryLon:base?.deliveryLon??form.deliveryLon,deliveryInstructions:base?.deliveryInstructions||form.deliveryInstructions,recipientMessage:"",notes:"",addons:[] as string[]};const next:GiftPackageDraft[]=[];for(const group of customCartGroups){const customItems=group.lines.map(line=>({productId:line.productId,quantity:line.quantity}));if(customItems.length)next.push({id:crypto.randomUUID(),hamperType:"custom",curatedHamperId:"",...common,items:customItems});}for(const line of cartProducts.filter(item=>item.product.isCuratedHamper)){const hamperId=line.productId.slice("curated-hamper:".length);for(let count=0;count<line.quantity;count++)next.push({id:crypto.randomUUID(),hamperType:"curated",curatedHamperId:hamperId,...common,items:[]});}return [...current,...next];});setStep(0);document.getElementById("enquire")?.scrollIntoView({behavior:"smooth"});}}>Continue to recipients & delivery ↗</button><button type="button" className="cart-clear" onClick={()=>setCart([])}>Clear bag</button></>}</aside></div>}
     <footer className="site-footer"><div className="footer-brand">VASTHRAPETTY</div><p>Elegance in every detail.</p><span>© {new Date().getFullYear()} Vasthrapetty</span></footer>
   </main>;
 }
