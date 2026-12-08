@@ -50,6 +50,8 @@ export default function Storefront({ products }: { products: Product[] }) {
   const [demoPaymentStatus,setDemoPaymentStatus] = useState<"ready"|"failed"|"paid">("ready");
   const [submittedEnquiryId,setSubmittedEnquiryId] = useState("");
   const [submittedAmount,setSubmittedAmount] = useState(0);
+  const [paymentBusy,setPaymentBusy] = useState(false);
+  const [paymentError,setPaymentError] = useState("");
   const [cart,setCart] = useState<CartLine[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
   const [cartReady,setCartReady] = useState(false);
@@ -198,6 +200,21 @@ export default function Storefront({ products }: { products: Product[] }) {
       setError(e instanceof Error?e.message:"Something went wrong. Please try again.");
     } finally { setSubmitting(false); }
   }
+  async function recordDemoPayment(next: "failed" | "succeeded") {
+    if (!submittedEnquiryId || paymentBusy) return;
+    setPaymentBusy(true); setPaymentError("");
+    try {
+      const response = await fetch("/api/enquiries/" + submittedEnquiryId + "/demo-payment", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: next }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "We couldn't record this demo payment attempt.");
+      setDemoPaymentStatus(next === "failed" ? "failed" : "paid");
+    } catch (e) {
+      setPaymentError(e instanceof Error ? e.message : "We couldn't record this demo payment attempt.");
+    } finally { setPaymentBusy(false); }
+  }
   function reset() {if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setDemoPaymentStatus("ready");setSubmittedEnquiryId("");setSubmittedAmount(0);setCart([]);setCartOpen(false);}
 
   const today=new Date(); const minDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -249,7 +266,7 @@ export default function Storefront({ products }: { products: Product[] }) {
         {demoPaymentStatus === "failed" && <>
           <div className="success-check">!</div><h2>Payment not completed.</h2>
           <p>This is a simulated failure. No money was charged and your enquiry remains saved for admin review.</p>
-          <div className="form-actions demo-payment-actions"><button type="button" className="button button-outline" onClick={reset}>Return to storefront</button><button type="button" className="button" onClick={()=>setDemoPaymentStatus("ready")}>Try demo payment again</button></div>
+          <div className="form-actions demo-payment-actions"><button type="button" className="button button-outline" onClick={reset}>Return to storefront</button><button type="button" className="button" onClick={()=>{setPaymentError("");setDemoPaymentStatus("ready");}}>Try demo payment again</button></div>
         </>}
         {demoPaymentStatus === "paid" && <>
           <div className="success-check">✓</div><div className="eyebrow">Demo payment complete</div><h2>Test payment successful.</h2>
