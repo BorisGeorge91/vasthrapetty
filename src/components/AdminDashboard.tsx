@@ -275,6 +275,47 @@ export default function AdminDashboard() {
     setProducts(current => current.map(p => p.id === product.id ? { ...p, status: next } : p));
     setMessage(product.name + " is now " + next + ".");
   }
+  async function deleteProduct(product: Product) {
+    if (!db) return;
+    const typeLabel = product.catalogue_type === "addon" ? "add-on" : "product";
+    if (!window.confirm(`Permanently delete "${product.name}"? This cannot be undone. If it is referenced by existing gift configurations or orders, deletion will be blocked to protect that data.`)) return;
+    setError(""); setMessage("");
+    const imagePaths = (product.product_images || []).map(image => image.storage_path);
+    const { error } = await db.from("products").delete().eq("id", product.id);
+    if (error) {
+      setError(error.message.includes("foreign key") || error.code === "23503"
+        ? `"${product.name}" cannot be deleted because it is referenced by existing records. Archive it instead.`
+        : `Could not delete ${typeLabel}: ${error.message}`);
+      return;
+    }
+    setProducts(current => current.filter(item => item.id !== product.id));
+    if (imagePaths.length) {
+      const { error: storageError } = await db.storage.from("product-images").remove(imagePaths);
+      if (storageError) setMessage(`${product.name} was deleted, but some image files could not be removed from storage.`);
+      else setMessage(`${product.name} deleted.`);
+    } else setMessage(`${product.name} deleted.`);
+  }
+
+  async function deleteHamper(hamper: CuratedHamperAdmin) {
+    if (!db) return;
+    if (!window.confirm(`Permanently delete hamper "${hamper.name}"? This cannot be undone. If it is referenced by an existing order, deletion will be blocked to protect order history.`)) return;
+    setError(""); setMessage("");
+    const imagePaths = (hamper.curated_hamper_images || []).map(image => image.storage_path);
+    const { error } = await db.from("curated_hampers").delete().eq("id", hamper.id);
+    if (error) {
+      setError(error.message.includes("foreign key") || error.code === "23503"
+        ? `"${hamper.name}" cannot be deleted because it is referenced by existing records. Archive it instead.`
+        : `Could not delete hamper: ${error.message}`);
+      return;
+    }
+    setCuratedHampers(current => current.filter(item => item.id !== hamper.id));
+    if (imagePaths.length) {
+      const { error: storageError } = await db.storage.from("product-images").remove(imagePaths);
+      if (storageError) setMessage(`${hamper.name} was deleted, but some image files could not be removed from storage.`);
+      else setMessage(`${hamper.name} deleted.`);
+    } else setMessage(`${hamper.name} deleted.`);
+  }
+
   async function updateEnquiryStatus(enquiry: Enquiry, next: string) {
     if (!db) return;
     const { error } = await db.from("enquiries").update({ status: next }).eq("id", enquiry.id);
@@ -341,8 +382,8 @@ export default function AdminDashboard() {
         <div className="admin-demo-note"><b>Demo checkout activity is separate.</b> Demo successes and failures are test simulations only. They are not included in collected, refunded, fees or net settlement figures.</div>
       </div>}
       {tab === "products" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Your catalogue</h2><button className="button" onClick={() => { clearEditor(); setTab("add"); }}>Add a product +</button></div>
-        {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button></div></div></article>; })}</div>}
-        {curatedHampers.length > 0 && <><h2 className="admin-subheading">Hampers</h2><div className="admin-product-grid">{curatedHampers.map(hamper => { const image = hamper.curated_hamper_images?.slice().sort((a,b)=>a.display_order-b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={hamper.id}>{url ? <Image src={url} alt={hamper.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>Hamper · {hamper.status}</small><h3>{hamper.name}</h3><p>{money(hamper.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editCuratedHamper(hamper)}>Edit</button><button className="button button-outline" onClick={async () => { const next = hamper.status === "published" ? "draft" : "published"; const { error } = await db!.from("curated_hampers").update({ status: next }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item)); setMessage(hamper.name + " is now " + next + "."); }}>{hamper.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={async () => { const { error } = await db!.from("curated_hampers").update({ status: "archived" }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: "archived" } : item)); setMessage(hamper.name + " archived."); }}>Archive</button></div></div></article>; })}</div></>}
+        {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteProduct(product)}>Delete</button></div></div></article>; })}</div>}
+        {curatedHampers.length > 0 && <><h2 className="admin-subheading">Hampers</h2><div className="admin-product-grid">{curatedHampers.map(hamper => { const image = hamper.curated_hamper_images?.slice().sort((a,b)=>a.display_order-b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={hamper.id}>{url ? <Image src={url} alt={hamper.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>Hamper · {hamper.status}</small><h3>{hamper.name}</h3><p>{money(hamper.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editCuratedHamper(hamper)}>Edit</button><button className="button button-outline" onClick={async () => { const next = hamper.status === "published" ? "draft" : "published"; const { error } = await db!.from("curated_hampers").update({ status: next }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item)); setMessage(hamper.name + " is now " + next + "."); }}>{hamper.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={async () => { const { error } = await db!.from("curated_hampers").update({ status: "archived" }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: "archived" } : item)); setMessage(hamper.name + " archived."); }}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteHamper(hamper)}>Delete</button></div></div></article>; })}</div></>}
         {!products.length && !curatedHampers.length && !loading && <p>No catalogue items yet. Add your first item.</p>}
       </div>}
       {tab === "add" && <div className="admin-panel"><h2>{editingId ? "Edit catalogue item" : "Add to catalogue"}</h2><form onSubmit={saveProduct}><div className="admin-form-grid">
