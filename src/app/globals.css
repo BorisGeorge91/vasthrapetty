@@ -241,3 +241,21 @@
 .hamper-builder-footer strong{color:var(--taupe);font:500 25px var(--display)}
 .hamper-builder-confirm{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:52px}
 @media(max-width:620px){.hamper-builder-summary{margin-top:24px;padding:20px 16px}.hamper-builder-heading h4{font-size:26px}.hamper-builder-line{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:15px 0}.hamper-builder-controls{gap:10px}.hamper-builder-quantity button{width:30px;height:32px}.hamper-builder-subtotal{grid-column:1/-1;justify-self:end;font-size:18px}.hamper-builder-footer{padding-top:17px}.hamper-builder-confirm{min-height:48px;font-size:10px}}
+
+
+/* Shopping bag groups its contents as hampers */
+.cart-lines{display:flex;flex-direction:column;gap:18px}
+.cart-hamper-card{padding:20px;background:var(--ivory);border:1px solid var(--line)}
+.cart-hamper-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.cart-hamper-heading .eyebrow{margin-bottom:5px}
+.cart-hamper-heading h3{margin:0;color:var(--taupe);font:500 27px/1.05 var(--display)}
+.cart-hamper-count{padding:5px 9px;border:1px solid var(--line);color:#746c63;font-size:9px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.cart-hamper-contents{display:flex;flex-direction:column}
+.cart-hamper-item{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:13px;padding:16px 0;border-bottom:1px solid #e8e1d8}
+.cart-hamper-item .cart-line-info{gap:5px}
+.cart-hamper-item .cart-line-info b{font:500 17px var(--display)}
+.cart-hamper-item>strong{font-size:10px;color:var(--taupe);white-space:nowrap}
+.cart-hamper-subtotal{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px;color:#746c63;font-size:10px}
+.cart-hamper-subtotal strong{color:var(--taupe);font:500 21px var(--display)}
+.cart-curated-card .cart-hamper-item{border-bottom:0;padding-bottom:0}
+@media(max-width:620px){.cart-hamper-card{padding:16px 13px}.cart-hamper-item{grid-template-columns:58px minmax(0,1fr) auto;gap:9px;padding:13px 0}.cart-hamper-item .cart-line-image{width:58px;height:58px}.cart-hamper-item .cart-line-info b{font-size:16px}.cart-hamper-item .cart-quantity{gap:7px}.cart-hamper-item .cart-quantity button{width:23px;height:23px}.cart-hamper-heading h3{font-size:24px}}
