@@ -120,6 +120,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   const [paymentBusy,setPaymentBusy] = useState(false);
   const [paymentError,setPaymentError] = useState("");
   const [cart,setCart] = useState<CartLine[]>([]);
+  const [hamperDraft,setHamperDraft] = useState<CartLine[]>([]);
   const [giftPackages,setGiftPackages] = useState<GiftPackageDraft[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
   const [cartReady,setCartReady] = useState(false);
@@ -246,6 +247,31 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     });
     setCartOpen(true);
   }
+  function addToHamperDraft(productId: string) {
+    setHamperDraft(current => {
+      const existing = current.find(line => line.productId === productId);
+      if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
+      return [...current, { productId, quantity: 1 }];
+    });
+  }
+  function updateHamperDraftQuantity(productId: string, quantity: number) {
+    if (quantity < 1) { setHamperDraft(current => current.filter(line => line.productId !== productId)); return; }
+    setHamperDraft(current => current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, quantity) } : line));
+  }
+  function addHamperDraftToCart() {
+    if (!hamperDraft.length) return;
+    setCart(current => {
+      const next = [...current];
+      for (const draftLine of hamperDraft) {
+        const existing = next.find(line => line.productId === draftLine.productId);
+        if (existing) existing.quantity = Math.min(20, existing.quantity + draftLine.quantity);
+        else next.push({ ...draftLine });
+      }
+      return next;
+    });
+    setHamperDraft([]);
+    setCartOpen(true);
+  }
   function updateCartQuantity(productId: string, quantity: number) {
     if (quantity < 1) {
       setCart(current => current.filter(line => line.productId !== productId));
@@ -354,7 +380,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       setPaymentError(e instanceof Error ? e.message : "We couldn't record this demo payment attempt.");
     } finally { setPaymentBusy(false); }
   }
-  function reset() {setGiftPackages([]);if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setDemoPaymentStatus("ready");setSubmittedEnquiryId("");setSubmittedAmount(0);setCart([]);setCartOpen(false);}
+  function reset() {setGiftPackages([]);if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setDemoPaymentStatus("ready");setSubmittedEnquiryId("");setSubmittedAmount(0);setCart([]);setHamperDraft([]);setCartOpen(false);}
 
   const today=new Date(); const minDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const googleMapsUrl=form.deliveryLat!==null && form.deliveryLon!==null
@@ -390,18 +416,23 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
           {curatedHampers.length ? <div className="product-grid">{curatedHampers.map(hamper=><article className="product-card" key={hamper.id}><div className="product-image">{hamper.imageUrl?<Image src={hamper.imageUrl} alt={hamper.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{hamper.name}</div>}</div><div className="product-info"><div className="eyebrow">Ready-made hamper</div><h3>{hamper.name}</h3><p>{hamper.description}</p>{hamper.contents.length>0&&<p>{hamper.contents.join(" · ")}</p>}<div className="product-price">₹{Number(hamper.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart("curated-hamper:"+hamper.id)}>Add to cart <span>＋</span></button></div></article>)}</div> : <div className="empty-catalogue">Our curated collection is being thoughtfully prepared. Please check back soon or create your own hamper.</div>}
         </> : <>
           <h3>Choose your products</h3>
-          <p className="catalogue-intro">Select the pieces you'd like to include. You can add products to your bag and assign them to each recipient in the next step.</p>
+          <p className="catalogue-intro">Choose the products and add-ons for your hamper. Confirm your selection before adding the completed hamper to your cart.</p>
           {products.length ? <div className="product-grid">{products.map(product=><article className="product-card" key={product.id}>
             <div className="product-image">{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{product.name}</div>}</div>
-            <div className="product-info"><div className="eyebrow">{product.categoryName||"The collection"}</div><h3>{product.name}</h3><p>{product.description}</p><div className="product-price">₹{Number(product.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart(product.id)}>Add to cart <span>＋</span></button></div>
+            <div className="product-info"><div className="eyebrow">{product.categoryName||"The collection"}</div><h3>{product.name}</h3><p>{product.description}</p><div className="product-price">₹{Number(product.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToHamperDraft(product.id)}>{hamperDraft.find(line=>line.productId===product.id) ? "Add another ("+hamperDraft.find(line=>line.productId===product.id)?.quantity+")" : "Add to hamper"} <span>＋</span></button></div>
           </article>)}</div> : <div className="empty-catalogue">Our collection is being thoughtfully prepared. Please enquire to begin a bespoke hamper.</div>}
           {addons.length>0 && <div className="custom-addon-catalogue">
             <div className="eyebrow">The finishing touches</div><h3>Add-ons</h3><p className="catalogue-intro">Discover the little extras that make a gift more personal. You can choose add-ons for each recipient when you personalise your hamper.</p>
             <div className="product-grid">{addons.map(item=><article className="product-card" key={item.id}>
               <div className="product-image">{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</div>
-              <div className="product-info"><div className="eyebrow">Optional add-on</div><h3>{item.name}</h3><p>{item.description}</p><div className="product-price">₹{Number(item.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart(item.id)}>Add to cart <span>＋</span></button></div>
+              <div className="product-info"><div className="eyebrow">Optional add-on</div><h3>{item.name}</h3><p>{item.description}</p><div className="product-price">₹{Number(item.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToHamperDraft(item.id)}>{hamperDraft.find(line=>line.productId===item.id) ? "Add another ("+hamperDraft.find(line=>line.productId===item.id)?.quantity+")" : "Add to hamper"} <span>＋</span></button></div>
             </article>)}</div>
           </div>}
+          <div className="hamper-builder-summary">
+            <div><b>Your hamper selection</b><span>{hamperDraft.reduce((sum,line)=>sum+line.quantity,0)} item(s) selected</span></div>
+            {hamperDraft.length>0 && <div className="hamper-builder-lines">{hamperDraft.map(line=>{const item=[...products,...addons].find(product=>product.id===line.productId);return item?<div className="hamper-builder-line" key={line.productId}><span>{item.name}</span><div className="cart-quantity"><button type="button" onClick={()=>updateHamperDraftQuantity(line.productId,line.quantity-1)}>−</button><span>{line.quantity}</span><button type="button" onClick={()=>updateHamperDraftQuantity(line.productId,line.quantity+1)} disabled={line.quantity>=20}>＋</button><button type="button" className="cart-remove" onClick={()=>updateHamperDraftQuantity(line.productId,0)}>Remove</button></div></div>:null;})}</div>}
+            <button type="button" className="button" disabled={!hamperDraft.length} onClick={addHamperDraftToCart}>Confirm hamper & add to cart ↗</button>
+          </div>
         </>}
       </>}
     </section>
