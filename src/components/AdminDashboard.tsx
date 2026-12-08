@@ -7,6 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string; slug: string };
+type CuratedHamperAdmin = { id: string; name: string; description: string | null; price: number | string; status: string; curated_hamper_components?: { component_type: "product" | "addon"; product_id: string; quantity: number }[] };
 type Product = { id: string; name: string; description: string | null; price: number | string; status: string; catalogue_type: "product" | "addon"; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
 type Payment = { id: string; enquiry_id: string; amount: number | string; currency: string; provider: string; payment_method: string | null; status: string; provider_order_id: string | null; provider_payment_id: string | null; gateway_fee: number | string | null; settlement_amount: number | string | null; refunded_amount: number | string; created_at: string; paid_at: string | null; settled_at: string | null; refunded_at: string | null };
 type Enquiry = { id: string; created_at: string; status: string; order_stage: string; demo_payment_status: "not_attempted" | "failed" | "succeeded"; demo_payment_amount: number | null; demo_payment_attempt_count: number; demo_payment_updated_at: string | null; occasion: string | null; budget: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; delivery_latitude?: number | null; delivery_longitude?: number | null; notes: string | null; original_form_payload?: Record<string, unknown> | null; customers?: { full_name: string | null; whatsapp_number: string | null; email: string | null } | null; enquiry_items?: { product_name_snapshot: string; unit_price_snapshot: number | null; quantity?: number }[]; enquiry_addons?: { addon_name: string }[]; gift_packages?: { id: string; package_number: number; preparation_status: string; dispatch_status: string; customer_confirmation_status: string; review_status: string; review_rating: number | null; recipient_name: string | null; occasion: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; recipient_message: string | null; delivery_instructions: string | null; gift_package_items?: { product_name_snapshot: string; unit_price_snapshot: number; quantity: number }[]; gift_package_addons?: { addon_name: string; quantity: number }[] }[] };
@@ -25,6 +26,12 @@ export default function AdminDashboard() {
   const [authError, setAuthError] = useState("");
   const [tab, setTab] = useState("overview");
   const [products, setProducts] = useState<Product[]>([]);
+  const [curatedHampers, setCuratedHampers] = useState<CuratedHamperAdmin[]>([]);
+  const [hamperName, setHamperName] = useState("");
+  const [hamperDescription, setHamperDescription] = useState("");
+  const [hamperPrice, setHamperPrice] = useState("");
+  const [hamperStatus, setHamperStatus] = useState<"draft" | "published">("draft");
+  const [hamperComponents, setHamperComponents] = useState<Record<string, number>>({});
   const [categories, setCategories] = useState<Category[]>([]);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -71,15 +78,16 @@ export default function AdminDashboard() {
     if (!db) return;
     if (showSpinner) setLoading(true);
     setError("");
-    const [cats, prods, enqs, pays] = await Promise.all([
+    const [cats, prods, hampers, enqs, pays] = await Promise.all([
       db.from("categories").select("id,name,slug").order("display_order"),
       db.from("products").select("id,name,description,price,status,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
       db.from("enquiries").select("id,created_at,status,order_stage,demo_payment_status,demo_payment_amount,demo_payment_attempt_count,demo_payment_updated_at,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name),gift_packages(id,package_number,recipient_name,occasion,delivery_date,delivery_address,delivery_postcode,recipient_message,delivery_instructions,preparation_status,dispatch_status,customer_confirmation_status,review_status,review_rating,gift_package_items(product_name_snapshot,unit_price_snapshot,quantity),gift_package_addons(addon_name,quantity))").order("created_at", { ascending: false }).limit(200),
       db.from("payments").select("id,enquiry_id,amount,currency,provider,payment_method,status,provider_order_id,provider_payment_id,gateway_fee,settlement_amount,refunded_amount,created_at,paid_at,settled_at,refunded_at").order("created_at", { ascending: false }).limit(500),
     ]);
-    if (cats.error || prods.error || enqs.error || pays.error) setError(cats.error?.message || prods.error?.message || enqs.error?.message || pays.error?.message || "Could not load workspace data.");
+    if (cats.error || prods.error || hampers.error || enqs.error || pays.error) setError(cats.error?.message || prods.error?.message || hampers.error?.message || enqs.error?.message || pays.error?.message || "Could not load workspace data.");
     setCategories((cats.data || []) as Category[]);
     setProducts((prods.data || []) as unknown as Product[]);
+    setCuratedHampers((hampers.data || []) as unknown as CuratedHamperAdmin[]);
     setEnquiries((enqs.data || []) as unknown as Enquiry[]);
     setPayments((pays.data || []) as unknown as Payment[]);
     setLoading(false);
@@ -135,6 +143,46 @@ export default function AdminDashboard() {
     setEnquiries(current => current.map(e => ({ ...e, gift_packages: e.gift_packages?.map(pkg => pkg.id === packageId ? { ...pkg, [field]: value } : pkg) })));
     setSelectedEnquiry(current => current ? { ...current, gift_packages: current.gift_packages?.map(pkg => pkg.id === packageId ? { ...pkg, [field]: value } : pkg) } : current);
     setMessage("Gift package lifecycle updated.");
+  }
+
+  async function saveCuratedHamper(event: FormEvent) {
+    event.preventDefault();
+    if (!db) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      if (!hamperName.trim() || hamperPrice === "" || Number(hamperPrice) < 0) throw new Error("Enter a hamper name and a valid selling price.");
+      const components = Object.entries(hamperComponents).filter(([, quantity]) => quantity > 0).map(([key, quantity]) => {
+        const [component_type, product_id] = key.split(":");
+        return { component_type, product_id, quantity };
+      });
+      if (!components.some(item => item.component_type === "product")) throw new Error("A curated hamper must include at least one product.");
+      const { data, error: hamperError } = await db.from("curated_hampers").insert({
+        name: hamperName.trim(), slug: slugify(hamperName) + "-" + crypto.randomUUID().slice(0,8),
+        description: hamperDescription.trim() || null, price: Number(hamperPrice), currency: "INR", status: "draft"
+      }).select("id").single();
+      if (hamperError) throw hamperError;
+      const { error: componentError } = await db.from("curated_hamper_components").insert(components.map(item => ({ ...item, curated_hamper_id: data.id })));
+      if (componentError) {
+        await db.from("curated_hampers").delete().eq("id", data.id);
+        throw componentError;
+      }
+      if (hamperStatus === "published") {
+        const { error: publishError } = await db.from("curated_hampers").update({ status: "published" }).eq("id", data.id);
+        if (publishError) throw publishError;
+      }
+      setHamperName(""); setHamperDescription(""); setHamperPrice(""); setHamperStatus("draft"); setHamperComponents({});
+      await loadData();
+      setMessage("Curated hamper created. Its contents are fixed for customers.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Curated hamper could not be saved.");
+    } finally { setSaving(false); }
+  }
+  async function setCuratedHamperStatus(hamper: CuratedHamperAdmin, next: string) {
+    if (!db) return;
+    const { error } = await db.from("curated_hampers").update({ status: next }).eq("id", hamper.id);
+    if (error) { setError(error.message); return; }
+    setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item));
+    setMessage(hamper.name + " is now " + next + ".");
   }
 
   async function signIn(event: FormEvent) {
@@ -224,11 +272,11 @@ export default function AdminDashboard() {
 
   return <main className="admin-page">
     <aside className="admin-sidebar"><div className="admin-side-brand">VASTHRAPETTY</div><div className="admin-side-label">WORKSPACE</div>
-      {["overview", "products", "add", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add a product" : item === "products" ? "Catalogue" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
+      {["overview", "products", "add", "hampers", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add a product / add-on" : item === "products" ? "Products & add-ons" : item === "hampers" ? "Curated hampers" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
     <section className="admin-main">
-      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit product" : "Add a product") : tab === "products" ? "Catalogue management" : tab === "enquiries" ? "Customer enquiries" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
+      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit product" : "Add a product") : tab === "products" ? "Products & add-ons" : tab === "hampers" ? "Curated hampers" : tab === "enquiries" ? "Customer enquiries" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
       {message && <div className="admin-toast">{message}</div>}{error && <div className="admin-error">{error}</div>}
       {tab === "overview" && <div className="admin-overview">
         <div className="admin-section-kicker">BUSINESS SNAPSHOT</div>
@@ -264,6 +312,24 @@ export default function AdminDashboard() {
       {tab === "products" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Your catalogue</h2><button className="button" onClick={() => { clearEditor(); setTab("add"); }}>Add a product +</button></div>
         {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button></div></div></article>; })}</div>}
         {!products.length && !loading && <p>No products yet. Add your first catalogue item.</p>}
+      </div>}
+      {tab === "hampers" && <div className="admin-overview">
+        <div className="admin-panel"><div className="admin-panel-heading"><div><h2>Create a curated hamper</h2><p>Its contents are fixed after publication. Customers cannot substitute included items.</p></div></div>
+          <form onSubmit={saveCuratedHamper}><div className="admin-form-grid">
+            <label className="admin-form-field"><span>Hamper name *</span><input required value={hamperName} onChange={e=>setHamperName(e.target.value)} placeholder="The Celebration Hamper"/></label>
+            <label className="admin-form-field"><span>Selling price (INR) *</span><input required type="number" min="0" step="1" value={hamperPrice} onChange={e=>setHamperPrice(e.target.value)} placeholder="12500"/></label>
+            <label className="admin-form-field wide"><span>Description</span><textarea rows={3} value={hamperDescription} onChange={e=>setHamperDescription(e.target.value)} placeholder="Describe the ready-made hamper."/></label>
+          </div>
+          <h3>Fixed contents</h3>
+          <p className="admin-muted">Choose at least one product. Add-ons can also be included in the curated hamper.</p>
+          <div className="admin-product-grid">{products.filter(item=>item.status==="published").map(item=><label className="admin-product" key={item.id} style={{padding:"16px",display:"flex",gap:"12px",alignItems:"center"}}>
+            <input type="number" min="0" max="20" value={hamperComponents[(item.catalogue_type || "product")+":"+item.id] || 0} onChange={e=>setHamperComponents(current=>({...current,[(item.catalogue_type || "product")+":"+item.id]:Math.max(0,Math.min(20,Number(e.target.value)||0))}))}/>
+            <span><b>{item.name}</b><small>{item.catalogue_type === "addon" ? "Add-on" : "Product"} · {money(item.price)}</small></span>
+          </label>)}</div>
+          <label className="admin-form-field"><span>Initial visibility</span><select value={hamperStatus} onChange={e=>setHamperStatus(e.target.value as "draft"|"published")}><option value="draft">Save as draft</option><option value="published">Publish after creation</option></select></label>
+          <div className="admin-actions"><button className="button" type="submit" disabled={saving}>{saving ? "Saving…" : "Create curated hamper"}</button></div></form>
+        </div>
+        <div className="admin-panel"><h2>Existing curated hampers</h2>{curatedHampers.length ? <div className="admin-enquiries">{curatedHampers.map(hamper=><article className="admin-enquiry" key={hamper.id}><div className="admin-enquiry-heading"><div><h3>{hamper.name}</h3><p>{money(hamper.price)} · {hamper.curated_hamper_components?.length || 0} fixed components · {hamper.status}</p></div><select value={hamper.status} onChange={e=>setCuratedHamperStatus(hamper,e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div><p>{hamper.description || "No description."}</p></article>)}</div> : <p>No curated hampers created yet.</p>}</div>
       </div>}
       {tab === "add" && <div className="admin-panel"><h2>{editingId ? "Product details" : "New catalogue item"}</h2><form onSubmit={saveProduct}><div className="admin-form-grid">
         <label className="admin-form-field"><span>Catalogue type</span><select value={catalogueType} onChange={e => setCatalogueType(e.target.value as "product" | "addon")}><option value="product">Product · Used to build custom hampers</option><option value="addon">Add-on · Optional extra for a hamper</option></select></label>
