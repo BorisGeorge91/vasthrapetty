@@ -212,27 +212,17 @@ export default function AdminDashboard() {
       if (!name.trim() || price === "" || Number(price) < 0) throw new Error("Enter a name and a valid price.");
       if (catalogueType === "hamper") {
         if (editingId) throw new Error("Editing existing hampers is currently available in the Curated hampers manager.");
-        const components = Object.entries(hamperComponents).filter(([, quantity]) => quantity > 0).map(([key, quantity]) => {
-          const [component_type, product_id] = key.split(":");
-          return { component_type, product_id, quantity };
-        });
-        if (!components.some(item => item.component_type === "product")) throw new Error("A hamper must include at least one product.");
         const { data, error: hamperError } = await db.from("curated_hampers").insert({
           name: name.trim(), slug: slugify(name) + "-" + crypto.randomUUID().slice(0,8),
           description: description.trim() || null, price: Number(price), currency: "INR", status: "draft"
         }).select("id").single();
         if (hamperError) throw hamperError;
-        const { error: componentError } = await db.from("curated_hamper_components").insert(components.map(item => ({ ...item, curated_hamper_id: data.id })));
-        if (componentError) {
-          await db.from("curated_hampers").delete().eq("id", data.id);
-          throw componentError;
-        }
         if (status === "published") {
           const { error: publishError } = await db.from("curated_hampers").update({ status: "published" }).eq("id", data.id);
           if (publishError) throw publishError;
         }
         await loadData();
-        setMessage("Hamper added to catalogue with fixed contents.");
+        setMessage("Hamper added to catalogue. Describe its contents and included add-ons in the description.");
         clearEditor(); setTab("hampers"); return;
       }
       if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
@@ -381,7 +371,7 @@ export default function AdminDashboard() {
       </div>}
       {tab === "add" && <div className="admin-panel"><h2>{editingId ? "Edit catalogue item" : "Add to catalogue"}</h2><form onSubmit={saveProduct}><div className="admin-form-grid">
         <label className="admin-form-field"><span>Catalogue type</span><select value={catalogueType} onChange={e => setCatalogueType(e.target.value as "hamper" | "product" | "addon")}><option value="hamper">Hamper · Pre-configured gift set</option><option value="product">Product · Used to build custom hampers</option><option value="addon">Add-on · Optional extra for a hamper</option></select></label>
-        {catalogueType === "hamper" && <div className="admin-form-field wide"><span>Fixed hamper contents *</span><small>Choose the products and optional add-ons included in this hamper. Customers cannot change these contents.</small><div className="hamper-component-picker">{products.filter(p=>p.status==="published").map(p=>{const key=(p.catalogue_type==="addon"?"addon":"product")+":"+p.id;return <label key={key}><span>{p.name} <small>{p.catalogue_type==="addon"?"Add-on":"Product"}</small></span><input type="number" min="0" step="1" value={hamperComponents[key]||0} onChange={e=>setHamperComponents(current=>({...current,[key]:Math.max(0,Math.floor(Number(e.target.value)||0))}))}/></label>;})}</div></div>}<label className="admin-form-field"><span>{catalogueType === "hamper" ? "Hamper name *" : catalogueType === "addon" ? "Add-on name *" : "Product name *"}</span><input required value={name} onChange={e => setName(e.target.value)} placeholder="The Heirloom Edit"/></label>
+        <label className="admin-form-field"><span>{catalogueType === "hamper" ? "Hamper name *" : catalogueType === "addon" ? "Add-on name *" : "Product name *"}</span><input required value={name} onChange={e => setName(e.target.value)} placeholder="The Heirloom Edit"/></label>
         <label className="admin-form-field"><span>Price (INR) *</span><input required type="number" min="0" step="1" value={price} onChange={e => setPrice(e.target.value)} placeholder="7500"/></label>
         <label className="admin-form-field"><span>Category</span><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose a category</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label className="admin-form-field"><span>Visibility</span><select value={status} onChange={e => setStatus(e.target.value as "draft" | "published")}><option value="draft">Draft · Hidden from website</option><option value="published">Published · Visible on website</option></select></label>
