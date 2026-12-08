@@ -39,7 +39,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const payload = parsed.data;
+  const payload = {
+    ...parsed.data,
+    brief: [parsed.data.brief, parsed.data.deliveryInstructions ? "Delivery instructions: " + parsed.data.deliveryInstructions : ""]
+      .filter(Boolean).join("\n\n").slice(0, 3000),
+  };
   if (payload.deliveryDate && !/^\d{4}-\d{2}-\d{2}$/.test(payload.deliveryDate)) {
     return NextResponse.json({ error: "Please enter a valid delivery date." }, { status: 400 });
   }
