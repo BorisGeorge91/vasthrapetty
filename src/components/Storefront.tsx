@@ -12,6 +12,7 @@ type Product = {
   categoryName: string | null;
   imageUrl: string | null;
 };
+type CartLine = { productId: string; quantity: number };
 type AddressSuggestion = { placeId: string; text: string };
 type AddressDetails = {
   placeId: string;
@@ -24,12 +25,12 @@ type EnquiryData = {
   budget: string; deliveryDate: string; city: string; pin: string;
   deliveryLat: number | null; deliveryLon: number | null; deliveryPlaceId: string;
   deliveryInstructions: string; occasion: string;
-  recipientBrief: string; selectedProduct: string; addons: string[];
+  recipientBrief: string; selectedProduct: string; cartItems: CartLine[]; addons: string[];
   customNotes: string; name: string; phone: string; email: string; brief: string;
 };
 const blank: EnquiryData = {
   budget:"", deliveryDate:"", city:"", pin:"", deliveryLat:null, deliveryLon:null,
-  deliveryPlaceId:"", deliveryInstructions:"", occasion:"", recipientBrief:"", selectedProduct:"", addons:[], customNotes:"",
+  deliveryPlaceId:"", deliveryInstructions:"", occasion:"", recipientBrief:"", selectedProduct:"", cartItems:[], addons:[], customNotes:"",
   name:"", phone:"", email:"", brief:"",
 };
 const steps = ["Preferred budget","Delivery details","Occasion","Browse hampers","Curate your hamper","Your details"];
@@ -46,14 +47,34 @@ export default function Storefront({ products }: { products: Product[] }) {
   const [submitting,setSubmitting] = useState(false);
   const [error,setError] = useState("");
   const [success,setSuccess] = useState(false);
+  const [cart,setCart] = useState<CartLine[]>([]);
+  const [cartOpen,setCartOpen] = useState(false);
+  const [cartReady,setCartReady] = useState(false);
   const [addressBusy,setAddressBusy] = useState(false);
   const [addressError,setAddressError] = useState("");
   const addressSessionToken = useRef<string | null>(null);
   const selected = useMemo(()=>products.find(p=>p.id===form.selectedProduct),[products,form.selectedProduct]);
+  const cartProducts = useMemo(()=>cart.map(line=>({ ...line, product: products.find(p=>p.id===line.productId) })).filter((line): line is CartLine & { product: Product } => Boolean(line.product)),[cart,products]);
+  const cartCount = cartProducts.reduce((sum,line)=>sum+line.quantity,0);
+  const cartTotal = cartProducts.reduce((sum,line)=>sum+Number(line.product.price)*line.quantity,0);
   const visibleSuggestions = form.city.trim().length >= 3 && !form.deliveryPlaceId ? suggestions : [];
 
   const addressLookupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const addressLookupController = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("vasthrapetty-cart");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setCart(parsed.filter((line): line is CartLine => line && typeof line.productId === "string" && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 20));
+      }
+    } catch { localStorage.removeItem("vasthrapetty-cart"); }
+    setCartReady(true);
+  }, []);
+  useEffect(() => {
+    if (cartReady) localStorage.setItem("vasthrapetty-cart", JSON.stringify(cart));
+  }, [cart,cartReady]);
 
   useEffect(() => () => {
     if (addressLookupTimer.current) clearTimeout(addressLookupTimer.current);
@@ -137,6 +158,21 @@ export default function Storefront({ products }: { products: Product[] }) {
       setAddressBusy(false);
     }
   }
+  function addToCart(productId: string) {
+    setCart(current => {
+      const existing = current.find(line => line.productId === productId);
+      if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
+      return [...current, { productId, quantity: 1 }];
+    });
+    setCartOpen(true);
+  }
+  function updateCartQuantity(productId: string, quantity: number) {
+    if (quantity < 1) {
+      setCart(current => current.filter(line => line.productId !== productId));
+      return;
+    }
+    setCart(current => current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, quantity) } : line));
+  }
   function toggleAddon(item:string) {
     setForm(current=>({...current,addons:current.addons.includes(item)?current.addons.filter(x=>x!==item):[...current.addons,item]}));
   }
@@ -149,7 +185,7 @@ export default function Storefront({ products }: { products: Product[] }) {
     }
     setError(""); setSubmitting(true);
     try {
-      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
+      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, cartItems: cartProducts.map(line => ({ productId: line.productId, quantity: line.quantity }))})});
       const result=await response.json();
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
       setSuccess(true);
@@ -157,7 +193,7 @@ export default function Storefront({ products }: { products: Product[] }) {
       setError(e instanceof Error?e.message:"Something went wrong. Please try again.");
     } finally { setSubmitting(false); }
   }
-  function reset() {if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);}
+  function reset() {if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setCart([]);setCartOpen(false);}
 
   const today=new Date(); const minDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const googleMapsUrl=form.deliveryLat!==null && form.deliveryLon!==null
@@ -168,7 +204,7 @@ export default function Storefront({ products }: { products: Product[] }) {
     <div className="announcement">Thoughtful gifting · Considered details · Made personal</div>
     <header className="site-header">
       <a className="brand" href="#"><span className="brand-mark">V</span><span><b>VASTRAPETTY</b><small>Elegance in every detail.</small></span></a>
-      <nav><a href="#collection">The collection</a><a href="#enquire">Curate a hamper</a><a className="nav-admin" href="/admin">Admin ↗</a></nav>
+      <nav><a href="#collection">The collection</a><a href="#enquire">Curate a hamper</a><button type="button" className="cart-nav" onClick={()=>setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`}>Bag ({cartCount})</button><a className="nav-admin" href="/admin">Admin ↗</a></nav>
     </header>
     <section className="hero">
       <div className="hero-copy"><div className="eyebrow">Modern heritage · Quiet luxury · Timeless form</div><h1>Elegance in<br/><em>every detail.</em></h1><p>Thoughtfully curated hampers for moments worth remembering. Personal, considered gifts, brought together with care.</p><a className="button" href="#enquire">Create a meaningful gift <span>↗</span></a></div>
@@ -178,7 +214,7 @@ export default function Storefront({ products }: { products: Product[] }) {
       <div className="section-heading"><div className="eyebrow">The collection</div><h2>Considered gifting,<br/><em>beautifully presented.</em></h2><p>Each hamper is an invitation to make an occasion feel more personal.</p></div>
       {products.length ? <div className="product-grid">{products.map(product=><article className="product-card" key={product.id}>
         <div className="product-image">{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{product.name}</div>}</div>
-        <div className="product-info"><div className="eyebrow">{product.categoryName||"The collection"}</div><h3>{product.name}</h3><p>{product.description}</p><div className="product-price">₹{Number(product.price).toLocaleString("en-IN")}</div><a href="#enquire" className="text-link" onClick={()=>change("selectedProduct",product.id)}>Enquire about this hamper ↗</a></div>
+        <div className="product-info"><div className="eyebrow">{product.categoryName||"The collection"}</div><h3>{product.name}</h3><p>{product.description}</p><div className="product-price">₹{Number(product.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart(product.id)}>Add to cart <span>＋</span></button></div>
       </article>)}</div> : <div className="empty-catalogue">Our collection is being thoughtfully prepared. Please enquire to begin a bespoke hamper.</div>}
     </section>
     <section className="note-band"><h2>A little more personal. A little more memorable.</h2><p>THOUGHTFULLY CURATED · BEAUTIFULLY GIFTED</p></section>
@@ -191,7 +227,7 @@ export default function Storefront({ products }: { products: Product[] }) {
         {step===0 && <section className="form-step"><div className="eyebrow">Question 2</div><h3>What’s your preferred budget for the hamper?</h3><p>Choose an approximate range. We can help you refine it later.</p><label className="form-field"><span>Preferred budget</span><select value={form.budget} onChange={e=>change("budget",e.target.value)}><option value="">Not sure yet</option><option>₹3,499–₹5,000</option><option>₹5,000–₹7,500</option><option>₹7,500–₹10,000</option><option>₹10,000–₹15,000</option><option>₹15,000–₹25,000+</option></select></label></section>}
         {step===1 && <section className="form-step"><div className="eyebrow">Delivery details</div><h3>When and where should the hamper arrive?</h3><p>Share the preferred delivery date and destination.</p><label className="form-field"><span>Delivery date</span><input type="date" min={minDate} value={form.deliveryDate} onChange={e=>change("deliveryDate",e.target.value)}/></label><label className="form-field address-field"><span>Delivery address / location</span><input autoComplete="street-address" placeholder="Start typing building, street, area or PIN code" value={form.city} onChange={e=>change("city",e.target.value)}/>{addressBusy&&<small>Finding matching addresses…</small>}{visibleSuggestions.length>0&&<div className="suggestions">{visibleSuggestions.map(item=><button type="button" key={item.placeId} onClick={()=>chooseAddress(item)}>{item.text}</button>)}</div>}{addressError&&<small className="form-error" role="alert">{addressError}</small>}{form.deliveryPlaceId&&<small>✓ Location selected and coordinates saved.</small>}<small>Select a Google suggestion to verify the address and automatically fill its PIN code.</small></label>{googleMapsUrl&&<a className="text-link" href={googleMapsUrl} target="_blank" rel="noreferrer">Check selected pin in Google Maps ↗</a>}<label className="form-field"><span>Apartment / house number / floor / landmark</span><input value={form.deliveryInstructions} onChange={e=>change("deliveryInstructions",e.target.value)} placeholder="Flat number, building name, floor, nearby landmark"/></label><label className="form-field"><span>PIN code</span><input inputMode="numeric" autoComplete="postal-code" value={form.pin} onChange={e=>change("pin",e.target.value)} placeholder="Auto-filled from selected address"/></label></section>}
         {step===2 && <section className="form-step"><div className="eyebrow">Question 1</div><h3>What’s the occasion you’re planning this hamper for?</h3><p>Choose the occasion that best describes the moment.</p><label className="form-field"><span>Occasion</span><select value={form.occasion} onChange={e=>change("occasion",e.target.value)}><option value="">Select an occasion</option>{["Wedding","Engagement","Anniversary","Birthday","Festive gifting","Housewarming","Retirement","Thoughtful surprise","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label className="form-field"><span>Anything we should know about the recipient? (optional)</span><textarea value={form.recipientBrief} onChange={e=>change("recipientBrief",e.target.value)} placeholder="Their preferences, style, favourite colours or anything that would help us personalise the gift."/></label></section>}
-        {step===3 && <section className="form-step"><div className="eyebrow">Question 3</div><h3>Browse hampers</h3><p>Explore the current collection and select a hamper you like. You can also skip this and create your own.</p><div className="mini-products">{products.map(product=><button type="button" key={product.id} className={form.selectedProduct===product.id?"mini-product selected":"mini-product"} onClick={()=>change("selectedProduct",form.selectedProduct===product.id?"":product.id)}><span>{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={240} height={160} unoptimized/>:<span className="mini-product-placeholder">V</span>}</span><b>{product.name}</b><small>₹{Number(product.price).toLocaleString("en-IN")}</small><i>{form.selectedProduct===product.id?"Selected ✓":"Select hamper"}</i></button>)}</div>{!products.length&&<div className="empty-catalogue compact">No published hampers yet. You can continue with a custom hamper.</div>}{selected&&<p className="selected-hamper">Selected: {selected.name} · ₹{Number(selected.price).toLocaleString("en-IN")}</p>}</section>}
+        {step===3 && <section className="form-step"><div className="eyebrow">Question 3</div><h3>Browse hampers</h3><p>Explore the collection and add as many hampers as you like. You can also continue with a custom hamper.</p><div className="mini-products">{products.map(product=><div key={product.id} className="mini-product"><span>{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={240} height={160} unoptimized/>:<span className="mini-product-placeholder">V</span>}</span><b>{product.name}</b><small>₹{Number(product.price).toLocaleString("en-IN")}</small><button type="button" className="mini-add-button" onClick={()=>addToCart(product.id)}>Add to bag ＋</button></div>)}</div>{!products.length&&<div className="empty-catalogue compact">No published hampers yet. You can continue with a custom hamper.</div>}{cartProducts.length>0&&<div className="cart-inline"><b>Shopping bag · {cartCount} item{cartCount===1?"":"s"}</b><span>{cartProducts.map(line=>line.product.name+" × "+line.quantity).join(" · ")}</span><button type="button" className="text-link" onClick={()=>setCartOpen(true)}>Review bag ↗</button></div>}</section>}
         {step===4 && <section className="form-step"><div className="eyebrow">Question 4</div><h3>Curate your own hamper</h3><p>Choose any additions you’d like us to consider. Select as many as you wish.</p>{addonGroups.map(group=><div className="addon-group" key={group.title}><h4>{group.title}</h4><div className="addon-list">{group.items.map(item=><label className="addon-choice" key={item}><input type="checkbox" checked={form.addons.includes(item)} onChange={()=>toggleAddon(item)}/><span>{item}</span></label>)}</div></div>)}<div className="basket-summary"><div className="basket-icon">V</div><div><b>Your hamper, taking shape</b><p>{form.addons.length?form.addons.join(" · "):"Your selected additions will appear here."}</p><small>{form.addons.length} additions selected</small></div></div><label className="form-field"><span>Other preferences (optional)</span><textarea value={form.customNotes} onChange={e=>change("customNotes",e.target.value)} placeholder="Any other accessories, colours, personalisation or details?"/></label></section>}
         {step===5 && <section className="form-step"><div className="eyebrow">Your details</div><h3>Where can we reach you?</h3><p>Share your contact details so our team can discuss the hamper with you.</p><div className="two-fields"><label className="form-field"><span>Your name *</span><input required minLength={2} autoComplete="name" value={form.name} onChange={e=>change("name",e.target.value)} placeholder="Name"/></label><label className="form-field"><span>WhatsApp number *</span><input required type="tel" minLength={7} maxLength={20} autoComplete="tel" value={form.phone} onChange={e=>change("phone",e.target.value)} placeholder="+91 98765 43210"/></label></div><label className="form-field"><span>Email (optional)</span><input type="email" value={form.email} onChange={e=>change("email",e.target.value)} placeholder="Email address"/></label><label className="form-field"><span>Anything else you&apos;d like us to know? (optional)</span><textarea value={form.brief} onChange={e=>change("brief",e.target.value)} placeholder="Additional notes for our team."/></label></section>}
         {error&&<div className="form-error" role="alert">{error}</div>}
@@ -199,6 +235,7 @@ export default function Storefront({ products }: { products: Product[] }) {
       </form>}
       </div>
     </section>
+    {cartOpen&&<div className="cart-backdrop" role="presentation" onClick={()=>setCartOpen(false)}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Your shopping bag" onClick={event=>event.stopPropagation()}><div className="cart-drawer-heading"><div><div className="eyebrow">Your selection</div><h2>Your shopping bag</h2></div><button type="button" className="cart-close" onClick={()=>setCartOpen(false)} aria-label="Close cart">×</button></div>{cartProducts.length===0?<div className="cart-empty"><p>Your bag is waiting for something thoughtful.</p><button type="button" className="button" onClick={()=>{setCartOpen(false);document.getElementById("collection")?.scrollIntoView({behavior:"smooth"});}}>Explore the collection</button></div>:<><div className="cart-lines">{cartProducts.map(line=><div className="cart-line" key={line.productId}><div className="cart-line-image">{line.product.imageUrl?<Image src={line.product.imageUrl} alt={line.product.name} width={100} height={100} unoptimized/>:<span>V</span>}</div><div className="cart-line-info"><b>{line.product.name}</b><span>₹{Number(line.product.price).toLocaleString("en-IN")}</span><div className="cart-quantity"><button type="button" onClick={()=>updateCartQuantity(line.productId,line.quantity-1)} aria-label="Decrease quantity">−</button><span>{line.quantity}</span><button type="button" onClick={()=>updateCartQuantity(line.productId,line.quantity+1)} aria-label="Increase quantity" disabled={line.quantity>=20}>＋</button><button type="button" className="cart-remove" onClick={()=>updateCartQuantity(line.productId,0)}>Remove</button></div></div><strong>₹{(Number(line.product.price)*line.quantity).toLocaleString("en-IN")}</strong></div>)}</div><div className="cart-total"><span>Estimated hamper total</span><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><p className="cart-disclaimer">Delivery and any custom additions will be discussed with our team.</p><button type="button" className="button cart-checkout" onClick={()=>{setCartOpen(false);setStep(0);document.getElementById("enquire")?.scrollIntoView({behavior:"smooth"});}}>Continue to gifting brief ↗</button><button type="button" className="cart-clear" onClick={()=>setCart([])}>Clear bag</button></>}</aside></div>}
     <footer className="site-footer"><div className="footer-brand">VASTRAPETTY</div><p>Elegance in every detail.</p><span>© {new Date().getFullYear()} Vasthrapetty</span></footer>
   </main>;
 }
