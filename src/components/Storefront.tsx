@@ -65,7 +65,8 @@ export default function Storefront({ products }: { products: Product[] }) {
   const [submittedAmount,setSubmittedAmount] = useState(0);
   const [paymentBusy,setPaymentBusy] = useState(false);
   const [paymentError,setPaymentError] = useState("");
-  const [cart,setCart] = useState<CartLine[]>([]);\n  const [giftPackages,setGiftPackages] = useState<GiftPackageDraft[]>([]);
+  const [cart,setCart] = useState<CartLine[]>([]);
+  const [giftPackages,setGiftPackages] = useState<GiftPackageDraft[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
   const [cartReady,setCartReady] = useState(false);
   const [addressBusy,setAddressBusy] = useState(false);
