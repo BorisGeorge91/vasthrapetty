@@ -53,7 +53,6 @@ export default function Storefront({ products }: { products: Product[] }) {
   const [addressBusy,setAddressBusy] = useState(false);
   const [addressError,setAddressError] = useState("");
   const addressSessionToken = useRef<string | null>(null);
-  const selected = useMemo(()=>products.find(p=>p.id===form.selectedProduct),[products,form.selectedProduct]);
   const cartProducts = useMemo(()=>cart.map(line=>({ ...line, product: products.find(p=>p.id===line.productId) })).filter((line): line is CartLine & { product: Product } => Boolean(line.product)),[cart,products]);
   const cartCount = cartProducts.reduce((sum,line)=>sum+line.quantity,0);
   const cartTotal = cartProducts.reduce((sum,line)=>sum+Number(line.product.price)*line.quantity,0);
