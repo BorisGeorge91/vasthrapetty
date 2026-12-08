@@ -229,17 +229,6 @@ export default function Storefront({ products }: { products: Product[] }) {
       deliveryInstructions: first.deliveryInstructions,
     });
   }
-  function splitGiftUnit(packageId: string, productId: string) {
-    setGiftPackages(current => {
-      const source = current.find(pkg => pkg.id === packageId);
-      const line = source?.items.find(item => item.productId === productId);
-      if (!source || !line || line.quantity <= 1) return current;
-      return [
-        ...current.map(pkg => pkg.id !== packageId ? pkg : { ...pkg, items: pkg.items.map(item => item.productId === productId ? { ...item, quantity: item.quantity - 1 } : item) }),
-        { ...source, id: crypto.randomUUID(), items: [{ productId, quantity: 1 }], addons: [], recipientName: "", recipientMessage: "" }
-      ];
-    });
-  }
   function removeGiftPackage(id: string) {
     setGiftPackages(current => {
       const removed = current.find(pkg => pkg.id === id);
