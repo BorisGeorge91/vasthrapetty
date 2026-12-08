@@ -14,6 +14,7 @@ const enquirySchema = z.object({
   occasion: z.string().max(120).optional().default(""),
   recipientBrief: z.string().max(2000).optional().default(""),
   selectedProduct: z.string().uuid().optional().or(z.literal("")).default(""),
+  cartItems: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).max(20).optional().default([]),
   addons: z.array(z.string().max(160)).max(20).optional().default([]),
   customNotes: z.string().max(2000).optional().default(""),
   name: z.string().trim().min(2, "Please enter your name.").max(160),
