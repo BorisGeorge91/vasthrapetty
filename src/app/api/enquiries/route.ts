@@ -23,6 +23,8 @@ const enquirySchema = z.object({
     deliveryPostcode: z.string().max(20).optional().default(""),
     deliveryLat: z.number().min(-90).max(90).nullable().optional(),
     deliveryLon: z.number().min(-180).max(180).nullable().optional(),
+    deliveryLat: z.number().min(-90).max(90).nullable().optional(),
+    deliveryLon: z.number().min(-180).max(180).nullable().optional(),
     deliveryInstructions: z.string().max(1200).optional().default(""),
     recipientMessage: z.string().max(2000).optional().default(""),
     notes: z.string().max(2000).optional().default(""),
