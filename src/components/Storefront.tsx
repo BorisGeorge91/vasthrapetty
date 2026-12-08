@@ -258,9 +258,10 @@ export default function Storefront({ products }: { products: Product[] }) {
             <div className="demo-payment-total"><span>Indicative product subtotal</span><b>₹{submittedAmount.toLocaleString("en-IN")}</b></div>
           </div>
           <p className="demo-payment-notice">TEST MODE ONLY. This amount is an indicative product subtotal, not a final payable total. Add-on pricing, delivery and taxes are not included. No gateway is connected.</p>
+          {paymentError && <p className="form-error" role="alert">{paymentError}</p>}
           <div className="form-actions demo-payment-actions">
-            <button type="button" className="button button-outline" onClick={()=>setDemoPaymentStatus("failed")}>Simulate failed payment</button>
-            <button type="button" className="button" onClick={()=>setDemoPaymentStatus("paid")}>Simulate successful payment ↗</button>
+            <button type="button" className="button button-outline" disabled={paymentBusy} onClick={()=>recordDemoPayment("failed")}>{paymentBusy ? "Recording…" : "Simulate failed payment"}</button>
+            <button type="button" className="button" disabled={paymentBusy} onClick={()=>recordDemoPayment("succeeded")}>{paymentBusy ? "Recording…" : "Simulate successful payment ↗"}</button>
           </div>
         </>}
         {demoPaymentStatus === "failed" && <>
