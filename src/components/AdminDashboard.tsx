@@ -147,59 +147,6 @@ export default function AdminDashboard() {
     setMessage("Gift package lifecycle updated.");
   }
 
-  async function saveCuratedHamper(event: FormEvent) {
-    event.preventDefault();
-    if (!db) return;
-    setSaving(true); setError(""); setMessage("");
-    try {
-      if (!hamperName.trim() || hamperPrice === "" || Number(hamperPrice) < 0) throw new Error("Enter a hamper name and a valid selling price.");
-      if (hamperImages.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) throw new Error("Hamper images must be JPG, PNG or WebP and no larger than 5 MB each.");
-      const { data, error: hamperError } = await db.from("curated_hampers").insert({
-        name: hamperName.trim(), slug: slugify(hamperName) + "-" + crypto.randomUUID().slice(0,8),
-        description: hamperDescription.trim() || null, price: Number(hamperPrice), currency: "INR", status: "draft"
-      }).select("id").single();
-      if (hamperError) throw hamperError;
-      if (hamperImages.length) {
-        const uploadedPaths: string[] = [];
-        try {
-          for (let index = 0; index < hamperImages.length; index++) {
-            const file = hamperImages[index];
-            const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-            const path = "hampers/" + data.id + "/" + crypto.randomUUID() + "." + ext;
-            const { error: uploadError } = await db.storage.from("product-images").upload(path, file, { contentType: file.type });
-            if (uploadError) throw uploadError;
-            uploadedPaths.push(path);
-          }
-          const { error: imageError } = await db.from("curated_hamper_images").insert(uploadedPaths.map((storage_path, display_order) => ({
-            curated_hamper_id: data.id, storage_path, alt_text: hamperName.trim(), display_order
-          })));
-          if (imageError) throw imageError;
-        } catch (uploadError) {
-          if (uploadedPaths.length) await db.storage.from("product-images").remove(uploadedPaths);
-          await db.from("curated_hampers").delete().eq("id", data.id);
-          throw uploadError;
-        }
-      }
-
-      if (hamperStatus === "published") {
-        const { error: publishError } = await db.from("curated_hampers").update({ status: "published" }).eq("id", data.id);
-        if (publishError) throw publishError;
-      }
-      setHamperName(""); setHamperDescription(""); setHamperPrice(""); setHamperStatus("draft"); setHamperComponents({}); setHamperImages([]);
-      await loadData();
-      setMessage("Curated hamper created. Its contents are fixed for customers.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Curated hamper could not be saved.");
-    } finally { setSaving(false); }
-  }
-  async function setCuratedHamperStatus(hamper: CuratedHamperAdmin, next: string) {
-    if (!db) return;
-    const { error } = await db.from("curated_hampers").update({ status: next }).eq("id", hamper.id);
-    if (error) { setError(error.message); return; }
-    setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item));
-    setMessage(hamper.name + " is now " + next + ".");
-  }
-
   async function signIn(event: FormEvent) {
     event.preventDefault(); if (!db) return;
     setAuthError(""); setAuthLoading(true);
@@ -218,6 +165,11 @@ export default function AdminDashboard() {
     setStatus(product.status === "published" ? "published" : "draft"); setCatalogueType(product.catalogue_type || "product"); setImages([]);
     setTab("add"); setMessage("");
   }
+  function editCuratedHamper(hamper: CuratedHamperAdmin) {
+    setEditingId(hamper.id); setName(hamper.name); setDescription(hamper.description || "");
+    setPrice(String(hamper.price)); setCategoryId(""); setStatus(hamper.status === "published" ? "published" : "draft");
+    setCatalogueType("hamper"); setImages([]); setTab("add"); setMessage("");
+  }
 
   async function saveProduct(event: FormEvent) {
     event.preventDefault(); if (!db) return;
@@ -225,19 +177,46 @@ export default function AdminDashboard() {
     try {
       if (!name.trim() || price === "" || Number(price) < 0) throw new Error("Enter a name and a valid price.");
       if (catalogueType === "hamper") {
-        if (editingId) throw new Error("Editing existing hampers is currently available in the Curated hampers manager.");
-        const { data, error: hamperError } = await db.from("curated_hampers").insert({
-          name: name.trim(), slug: slugify(name) + "-" + crypto.randomUUID().slice(0,8),
-          description: description.trim() || null, price: Number(price), currency: "INR", status: "draft"
-        }).select("id").single();
-        if (hamperError) throw hamperError;
-        if (status === "published") {
-          const { error: publishError } = await db.from("curated_hampers").update({ status: "published" }).eq("id", data.id);
-          if (publishError) throw publishError;
+        if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
+        let hamperId = editingId;
+        if (hamperId) {
+          const { error } = await db.from("curated_hampers").update({ name: name.trim(), description: description.trim() || null, price: Number(price), status }).eq("id", hamperId);
+          if (error) throw error;
+        } else {
+          const { data, error } = await db.from("curated_hampers").insert({ name: name.trim(), slug: slugify(name) + "-" + crypto.randomUUID().slice(0,8), description: description.trim() || null, price: Number(price), currency: "INR", status }).select("id").single();
+          if (error) throw error;
+          hamperId = data.id;
+        }
+        if (images.length) {
+          const { data: previousImages, error: previousError } = await db.from("curated_hamper_images").select("storage_path").eq("curated_hamper_id", hamperId);
+          if (previousError) throw previousError;
+          const uploadedPaths: string[] = [];
+          try {
+            for (let index = 0; index < images.length; index++) {
+              const file = images[index];
+              const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+              const path = "hampers/" + hamperId + "/" + crypto.randomUUID() + "." + ext;
+              const { error } = await db.storage.from("product-images").upload(path, file, { contentType: file.type });
+              if (error) throw error;
+              uploadedPaths.push(path);
+            }
+            const { error } = await db.from("curated_hamper_images").insert(uploadedPaths.map((storage_path, display_order) => ({ curated_hamper_id: hamperId, storage_path, alt_text: name.trim(), display_order })));
+            if (error) throw error;
+          } catch (uploadError) {
+            if (uploadedPaths.length) await db.storage.from("product-images").remove(uploadedPaths);
+            throw uploadError;
+          }
+          const oldPaths = (previousImages || []).map(item => item.storage_path);
+          if (oldPaths.length) {
+            const { error } = await db.from("curated_hamper_images").delete().eq("curated_hamper_id", hamperId);
+            if (error) throw error;
+            const { error: storageError } = await db.storage.from("product-images").remove(oldPaths);
+            if (storageError) throw storageError;
+          }
         }
         await loadData();
-        setMessage("Hamper added to catalogue. Describe its contents and included add-ons in the description.");
-        clearEditor(); setTab("hampers"); return;
+        setMessage(editingId ? "Hamper updated successfully." : "Hamper added to catalogue.");
+        clearEditor(); setTab("products"); return;
       }
       if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
       const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), currency: "INR", category_id: categoryId || null, status, catalogue_type: catalogueType };
@@ -328,7 +307,7 @@ export default function AdminDashboard() {
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
     <section className="admin-main">
-      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "hampers" ? "Curated hampers" : tab === "enquiries" ? "Customer enquiries" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
+      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "enquiries" ? "Customer enquiries" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
       {message && <div className="admin-toast">{message}</div>}{error && <div className="admin-error">{error}</div>}
       {tab === "overview" && <div className="admin-overview">
         <div className="admin-section-kicker">BUSINESS SNAPSHOT</div>
@@ -363,20 +342,8 @@ export default function AdminDashboard() {
       </div>}
       {tab === "products" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Your catalogue</h2><button className="button" onClick={() => { clearEditor(); setTab("add"); }}>Add a product +</button></div>
         {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button></div></div></article>; })}</div>}
-        {!products.length && !loading && <p>No products yet. Add your first catalogue item.</p>}
-      </div>}
-      {tab === "hampers" && <div className="admin-overview">
-        <div className="admin-panel"><div className="admin-panel-heading"><div><h2>Create a curated hamper</h2><p>Its contents are fixed after publication. Customers cannot substitute included items.</p></div></div>
-          <form onSubmit={saveCuratedHamper}><div className="admin-form-grid">
-            <label className="admin-form-field"><span>Hamper name *</span><input required value={hamperName} onChange={e=>setHamperName(e.target.value)} placeholder="The Celebration Hamper"/></label>
-            <label className="admin-form-field"><span>Selling price (INR) *</span><input required type="number" min="0" step="1" value={hamperPrice} onChange={e=>setHamperPrice(e.target.value)} placeholder="12500"/></label>
-            <label className="admin-form-field wide"><span>Description</span><textarea rows={3} value={hamperDescription} onChange={e=>setHamperDescription(e.target.value)} placeholder="Describe the ready-made hamper."/></label>
-            <label className="admin-form-field wide"><span>Hamper images</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setHamperImages(Array.from(e.target.files || []))}/><small>Upload up to 5 MB per image. The first image is shown on the storefront.</small>{hamperImages.length > 0 && <small>{hamperImages.length} image{hamperImages.length===1?"":"s"} selected: {hamperImages.map(file=>file.name).join(", ")}</small>}</label>
-          </div>
-          <label className="admin-form-field"><span>Initial visibility</span><select value={hamperStatus} onChange={e=>setHamperStatus(e.target.value as "draft"|"published")}><option value="draft">Save as draft</option><option value="published">Publish after creation</option></select></label>
-          <div className="admin-actions"><button className="button" type="submit" disabled={saving}>{saving ? "Saving…" : "Create curated hamper"}</button></div></form>
-        </div>
-        <div className="admin-panel"><h2>Existing curated hampers</h2>{curatedHampers.length ? <div className="admin-enquiries">{curatedHampers.map(hamper=><article className="admin-enquiry" key={hamper.id}><div className="admin-enquiry-heading"><div><h3>{hamper.name}</h3><p>{money(hamper.price)} · {hamper.curated_hamper_components?.length || 0} fixed components · {hamper.status}</p></div><select value={hamper.status} onChange={e=>setCuratedHamperStatus(hamper,e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div><p>{hamper.description || "No description."}</p></article>)}</div> : <p>No curated hampers created yet.</p>}</div>
+        {curatedHampers.length > 0 && <><h2 className="admin-subheading">Hampers</h2><div className="admin-product-grid">{curatedHampers.map(hamper => { const image = hamper.curated_hamper_images?.slice().sort((a,b)=>a.display_order-b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={hamper.id}>{url ? <Image src={url} alt={hamper.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>Hamper · {hamper.status}</small><h3>{hamper.name}</h3><p>{money(hamper.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editCuratedHamper(hamper)}>Edit</button><button className="button button-outline" onClick={async () => { const next = hamper.status === "published" ? "draft" : "published"; const { error } = await db!.from("curated_hampers").update({ status: next }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item)); setMessage(hamper.name + " is now " + next + "."); }}>{hamper.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={async () => { const { error } = await db!.from("curated_hampers").update({ status: "archived" }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: "archived" } : item)); setMessage(hamper.name + " archived."); }}>Archive</button></div></div></article>; })}</div></>}
+        {!products.length && !curatedHampers.length && !loading && <p>No catalogue items yet. Add your first item.</p>}
       </div>}
       {tab === "add" && <div className="admin-panel"><h2>{editingId ? "Edit catalogue item" : "Add to catalogue"}</h2><form onSubmit={saveProduct}><div className="admin-form-grid">
         <label className="admin-form-field"><span>Catalogue type</span><select value={catalogueType} onChange={e => setCatalogueType(e.target.value as "hamper" | "product" | "addon")}><option value="hamper">Hamper · Pre-configured gift set</option><option value="product">Product · Used to build custom hampers</option><option value="addon">Add-on · Optional extra for a hamper</option></select></label>
