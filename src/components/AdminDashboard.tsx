@@ -111,15 +111,18 @@ export default function AdminDashboard() {
   const netCollected = totalCollected - totalRefunded - totalFees;
   const pendingPayments = payments.filter(p => p.status === "created" || p.status === "pending").length;
   const failedPayments = payments.filter(p => p.status === "failed").length;
+  const demoSuccessfulEnquiries = enquiries.filter(e => e.demo_payment_status === "succeeded");
+  const demoFailedEnquiries = enquiries.filter(e => e.demo_payment_status === "failed").length;
+  const demoAmountSimulated = demoSuccessfulEnquiries.reduce((sum, e) => sum + Number(e.demo_payment_amount || 0), 0);
   const packageCount = enquiries.reduce((sum, e) => sum + (e.gift_packages?.length || 0), 0);
   const upcomingPackages = enquiries.flatMap(e => (e.gift_packages || []).map(pkg => ({ ...pkg, customer: e.customers?.full_name || "Customer", enquiryId: e.id }))).filter(pkg => pkg.delivery_date && pkg.delivery_date >= new Date().toISOString().slice(0,10)).sort((x,y) => String(x.delivery_date).localeCompare(String(y.delivery_date))).slice(0,6);
   const giftPackages = enquiries.flatMap(enquiry => (enquiry.gift_packages || []).map(pkg => ({ ...pkg, enquiryId: enquiry.id })));
-  const paidEnquiryIds = new Set(successfulPayments.map(payment => payment.enquiry_id));
+  const paidEnquiryIds = new Set([...successfulPayments.map(payment => payment.enquiry_id), ...demoSuccessfulEnquiries.map(enquiry => enquiry.id)]);
   const orderFunnel = [
     { key: "enquiry_received", label: "Enquiries received", count: enquiries.filter(e => e.order_stage !== "cancelled").length },
     { key: "qualified", label: "Qualified", count: enquiries.filter(e => ["qualified","order_confirmed","payment_received"].includes(e.order_stage) || paidEnquiryIds.has(e.id)).length },
     { key: "order_confirmed", label: "Orders confirmed", count: enquiries.filter(e => ["order_confirmed","payment_received"].includes(e.order_stage) || paidEnquiryIds.has(e.id)).length },
-    { key: "payment_received", label: "Payment received", count: paidEnquiryIds.size },
+    { key: "payment_received", label: "Payment recorded · incl. demo", count: paidEnquiryIds.size },
   ];
   const packageFunnel = [
     { label: "Preparing", count: giftPackages.filter(p => p.preparation_status !== "not_started").length },
@@ -364,8 +367,13 @@ export default function AdminDashboard() {
           <div className="admin-stat"><span>Gift packages</span><strong>{packageCount}</strong><small>Across {enquiries.length} enquiries</small></div>
           <div className="admin-stat"><span>New enquiries</span><strong>{newCount}</strong><small>{publishedCount} published products · {draftsCount} drafts</small></div>
         </div>
+        <div className="admin-stats admin-stats-secondary">
+          <div className="admin-stat"><span>Successful demo checkouts</span><strong>{demoSuccessfulEnquiries.length}</strong><small>Simulated payments only</small></div>
+          <div className="admin-stat"><span>Demo amount simulated</span><strong>{money(demoAmountSimulated)}</strong><small>Not real collections or revenue</small></div>
+          <div className="admin-stat"><span>Failed demo checkouts</span><strong>{demoFailedEnquiries}</strong><small>Test payment attempts</small></div>
+        </div>
         <div className="admin-panel lifecycle-panel">
-          <div className="admin-panel-heading"><div><h2>Order conversion funnel</h2><p>Counts orders through sales stages. Update each order stage in its enquiry.</p></div><span className="lifecycle-unit">ORDER LEVEL</span></div>
+          <div className="admin-panel-heading"><div><h2>Order conversion funnel</h2><p>Includes successful demo simulations and verified gateway payments. Demo amounts are not real collections.</p></div><span className="lifecycle-unit">ORDER LEVEL</span></div>
           <div className="order-funnel">{orderFunnel.map((stage,index)=>{const max=Math.max(1,...orderFunnel.map(s=>s.count));return <button type="button" className="funnel-stage" key={stage.key} onClick={()=>setTab("enquiries")}><span className="funnel-stage-number">0{index+1}</span><span className="funnel-stage-name">{stage.label}</span><strong>{stage.count}</strong><span className="funnel-bar"><i style={{width:(stage.count/max*100)+"%"}}/></span></button>;})}</div>
           <div className="package-funnel-heading"><div><h3>Gift fulfilment & customer experience</h3><p>Counts individual gift packages, not orders.</p></div><span className="lifecycle-unit">PACKAGE LEVEL</span></div>
           <div className="package-funnel">{packageFunnel.map(stage=><div className="package-funnel-stage" key={stage.label}><span>{stage.label}</span><strong>{stage.count}</strong></div>)}</div>
@@ -379,7 +387,7 @@ export default function AdminDashboard() {
           <div className="admin-panel"><h2>Upcoming deliveries</h2>{upcomingPackages.length ? upcomingPackages.map(pkg=><div className="admin-upcoming-row" key={pkg.id}><div><b>{pkg.recipient_name || pkg.customer}</b><small>{pkg.customer} · Gift {pkg.package_number}</small></div><span>{new Date(pkg.delivery_date + "T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</span></div>) : <p>No upcoming delivery dates have been scheduled.</p>}</div>
           <div className="admin-panel"><h2>Recent enquiries</h2>{enquiries.slice(0,6).length ? <div className="admin-recent-list">{enquiries.slice(0,6).map(e=><button type="button" key={e.id} onClick={()=>setSelectedEnquiry(e)}><span><b>{e.customers?.full_name || "Customer"}</b><small>{e.gift_packages?.length || 0} gifts · {e.occasion || "Occasion not set"}</small></span><span>{e.status.replace("_"," ")} ↗</span></button>)}</div> : <p>No enquiries received yet.</p>}</div>
         </div>
-        <div className="admin-demo-note"><b>Demo checkout activity is separate.</b> Demo successes and failures are test simulations only. They are not included in collected, refunded, fees or net settlement figures.</div>
+        <div className="admin-demo-note"><b>Demo checkout metrics are shown separately.</b> Successful and failed simulations appear in the demo metrics and payment funnel, but never contribute to verified collections, refunds, gateway fees or net settlement.</div>
       </div>}
       {tab === "products" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Your catalogue</h2><button className="button" onClick={() => { clearEditor(); setTab("add"); }}>Add a product +</button></div>
         {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteProduct(product)}>Delete</button></div></div></article>; })}</div>}
