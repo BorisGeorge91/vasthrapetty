@@ -201,7 +201,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   function addGiftPackage() {
     const first = giftPackages[0];
     setGiftPackages(current => [...current, {
-      id: crypto.randomUUID(), hamperType: "custom", curatedHamperId: "", recipientName: first?.recipientName || "", occasion: first?.occasion || form.occasion,
+      id: crypto.randomUUID(), hamperType: "custom", curatedHamperId: "", recipientName: giftingArrangement === "multiple_same_recipient" ? (first?.recipientName || "") : "", occasion: first?.occasion || form.occasion,
       deliveryDate: first?.deliveryDate || form.deliveryDate,
       deliveryAddress: first?.deliveryAddress || form.city,
       deliveryPostcode: first?.deliveryPostcode || form.pin,
@@ -254,7 +254,9 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       if (!giftingArrangement) { setError("Choose how you are sending your gifts."); return; }
     }
     if (step === 1) {
-      if (!giftPackages.length) { setError("Add at least one recipient package to continue."); return; }
+      if (!giftPackages.length) { setError("Add at least one hamper to continue."); return; }
+      if (giftingArrangement === "one_hamper" && giftPackages.length !== 1) { setError("This option allows one hamper only."); return; }
+      if (giftingArrangement === "multiple_same_recipient" && giftPackages.some(pkg => pkg.recipientName.trim() !== giftPackages[0].recipientName.trim() || pkg.deliveryAddress.trim() !== giftPackages[0].deliveryAddress.trim())) { setError("For this option, all hampers must share the same recipient and delivery address."); return; }
       if (giftPackages.some(pkg => !pkg.recipientName.trim())) { setError("Add a recipient name to every gift package."); return; }
       if (giftPackages.some(pkg => !pkg.deliveryAddress.trim())) { setError("Add a delivery address inside each recipient's package."); return; }
       if (giftPackages.some(pkg => pkg.hamperType === "custom" && pkg.items.length === 0)) { setError("Add at least one product to every custom hamper."); return; }
@@ -376,7 +378,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
         </>}
       </div> :
       <form className="enquiry-card" onSubmit={submit} noValidate onKeyDown={e=>{if(e.key==="Enter" && (e.target as HTMLElement).tagName!=="TEXTAREA" && (e.target as HTMLElement).tagName!=="BUTTON"){e.preventDefault();}}}>
-        <div className="eyebrow">Your gifting brief · Step {String(step+1).padStart(2,"0")} of 04</div><div className="step-top"><h2>{steps[step]}</h2><span>{Math.round(((step+1)/4)*100)}%</span></div><div className="progress-track"><span style={{width:`${((step+1)/3)*100}%`}}/></div>
+        <div className="eyebrow">Your gifting brief · Step {String(step+1).padStart(2,"0")} of 04</div><div className="step-top"><h2>{steps[step]}</h2><span>{Math.round(((step+1)/4)*100)}%</span></div><div className="progress-track"><span style={{width:`${((step+1)/4)*100}%`}}/></div>
 
         {step===0 && <section className="form-step"><div className="eyebrow">Gifting arrangement</div><h3>How are you sending your gifts?</h3><p>Choose the arrangement that best describes your order. Each physical hamper will have its own personal message.</p><div className="gift-arrangement-options"><label className={giftingArrangement==="one_hamper"?"gift-arrangement-choice selected":"gift-arrangement-choice"}><input type="radio" name="giftingArrangement" checked={giftingArrangement==="one_hamper"} onChange={()=>setGiftingArrangement("one_hamper")}/><span><b>One hamper, one recipient</b><small>One gift going to one person and one address.</small></span></label><label className={giftingArrangement==="multiple_same_recipient"?"gift-arrangement-choice selected":"gift-arrangement-choice"}><input type="radio" name="giftingArrangement" checked={giftingArrangement==="multiple_same_recipient"} onChange={()=>setGiftingArrangement("multiple_same_recipient")}/><span><b>Multiple hampers, one recipient</b><small>Several separate gifts going to the same person and address.</small></span></label><label className={giftingArrangement==="multiple_recipients"?"gift-arrangement-choice selected":"gift-arrangement-choice"}><input type="radio" name="giftingArrangement" checked={giftingArrangement==="multiple_recipients"} onChange={()=>setGiftingArrangement("multiple_recipients")}/><span><b>Gifts for multiple recipients</b><small>Different people, with the option of different delivery addresses.</small></span></label></div></section>}
         {step===1 && <section className="form-step"><div className="eyebrow">Your gifts & delivery</div><h3>Arrange gifts for each recipient</h3><p>Create one package for each recipient and delivery destination. Add multiple products to one package, share an address across packages, or set a different address for each.</p>
@@ -400,7 +402,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
             <div className="two-fields"><label className="form-field"><span>PIN code</span><input value={pkg.deliveryPostcode} onChange={e=>updateGiftPackage(pkg.id,{deliveryPostcode:e.target.value})} placeholder="PIN code"/></label><label className="form-field"><span>Apartment / floor / landmark</span><input value={pkg.deliveryInstructions} onChange={e=>updateGiftPackage(pkg.id,{deliveryInstructions:e.target.value})} placeholder="Optional instructions"/></label></div>
             <label className="form-field"><span>Message for this recipient</span><textarea value={pkg.recipientMessage} onChange={e=>updateGiftPackage(pkg.id,{recipientMessage:e.target.value})} placeholder="A personal note to accompany this gift."/></label>
           </div>)}
-          <button type="button" className="button button-outline gift-add-package" onClick={addGiftPackage}>＋ Add another hamper</button>
+          {giftingArrangement !== "one_hamper" && <button type="button" className="button button-outline gift-add-package" onClick={addGiftPackage}>＋ {giftingArrangement === "multiple_recipients" ? "Add another recipient and hamper" : "Add another hamper"}</button>}
           <label className="form-field"><span>Other preferences (optional)</span><textarea value={form.customNotes} onChange={e=>change("customNotes",e.target.value)} placeholder="Any other accessories, colours, personalisation or details?"/></label>
           <div className="gift-allocation-summary"><b>Allocation check</b>{cartProducts.map(line=>{const assigned=giftPackages.reduce((sum,pkg)=>sum+(pkg.items.find(item=>item.productId===line.productId)?.quantity||0),0);return <div key={line.productId}><span>{line.product.name}</span><span>{assigned} / {line.quantity} assigned {assigned===line.quantity?"✓":""}</span></div>;})}</div>
         </section>}
