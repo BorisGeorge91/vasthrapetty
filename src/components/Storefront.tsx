@@ -145,7 +145,7 @@ export default function Storefront({ products }: { products: Product[] }) {
     if (step < 5) { setStep(current => Math.min(5, current + 1)); return; }
     setError(""); setSubmitting(true);
     try {
-      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, brief:[form.brief,form.deliveryInstructions ? "Delivery instructions: "+form.deliveryInstructions : ""].filter(Boolean).join("\n\n")})});
+      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
       const result=await response.json();
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
       setSuccess(true);
