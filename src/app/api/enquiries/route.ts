@@ -3,7 +3,6 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const enquirySchema = z.object({
-  budget: z.string().max(80).optional().default(""),
   deliveryDate: z.string().max(10).optional().default(""),
   city: z.string().max(1200).optional().default(""),
   deliveryPlaceId: z.string().max(256).optional().default(""),
