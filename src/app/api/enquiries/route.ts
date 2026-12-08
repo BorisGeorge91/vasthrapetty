@@ -50,17 +50,12 @@ export async function POST(request: Request) {
 
   const parsed = enquirySchema.safeParse(body);
   if (!parsed.success) {
-    const issues = parsed.error.issues.map(issue => ({
-      field: issue.path.length ? issue.path.join(".") : "form",
+    console.error("Enquiry validation failed:", JSON.stringify(parsed.error.issues.map(issue => ({
+      field: issue.path.join("."),
       message: issue.message,
-    }));
-    console.error("Enquiry validation failed:", JSON.stringify(issues));
-    const firstIssue = issues[0];
-    const errorMessage = firstIssue
-      ? `We couldn't process the "${firstIssue.field}" field: ${firstIssue.message}`
-      : "Some submitted details could not be processed. Please try again.";
+    }))));
     return NextResponse.json(
-      { error: errorMessage, details: parsed.error.flatten(), issues },
+      { error: "We couldn’t complete your request just now. Please try again." },
       { status: 400 },
     );
   }
