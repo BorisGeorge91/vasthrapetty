@@ -303,7 +303,7 @@ export default function AdminDashboard() {
 
   return <main className="admin-page">
     <aside className="admin-sidebar"><div className="admin-side-brand">VASTHRAPETTY</div><div className="admin-side-label">WORKSPACE</div>
-      {["overview", "products", "add", "hampers", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "hampers" ? "Curated hampers" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
+      {["overview", "products", "add", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
     <section className="admin-main">
