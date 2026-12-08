@@ -17,7 +17,7 @@ const enquirySchema = z.object({
   addons: z.array(z.string().max(160)).max(20).optional().default([]),
   customNotes: z.string().max(2000).optional().default(""),
   name: z.string().trim().min(2, "Please enter your name.").max(160),
-  phone: z.string().trim().regex(/^[+]?[-\\d\\s()]{7,20}$/, "Please enter a valid WhatsApp number."),
+  phone: z.string().trim().regex(/^[+]?[-\d\s()]{7,20}$/, "Please enter a valid WhatsApp number."),
   email: z.string().email().max(254).optional().or(z.literal("")).default(""),
   brief: z.string().max(3000).optional().default(""),
   website: z.string().max(0).optional().default(""),
