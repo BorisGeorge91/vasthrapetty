@@ -47,6 +47,9 @@ export default function Storefront({ products }: { products: Product[] }) {
   const [submitting,setSubmitting] = useState(false);
   const [error,setError] = useState("");
   const [success,setSuccess] = useState(false);
+  const [demoPaymentStatus,setDemoPaymentStatus] = useState<"ready"|"failed"|"paid">("ready");
+  const [submittedEnquiryId,setSubmittedEnquiryId] = useState("");
+  const [submittedAmount,setSubmittedAmount] = useState(0);
   const [cart,setCart] = useState<CartLine[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
   const [cartReady,setCartReady] = useState(false);
@@ -187,12 +190,15 @@ export default function Storefront({ products }: { products: Product[] }) {
       const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, cartItems: cartProducts.map(line => ({ productId: line.productId, quantity: line.quantity }))})});
       const result=await response.json();
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
+      setSubmittedEnquiryId(String(result.enquiryId || ""));
+      setSubmittedAmount(cartTotal);
+      setDemoPaymentStatus("ready");
       setSuccess(true);
     } catch(e) {
       setError(e instanceof Error?e.message:"Something went wrong. Please try again.");
     } finally { setSubmitting(false); }
   }
-  function reset() {if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setCart([]);setCartOpen(false);}
+  function reset() {if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setDemoPaymentStatus("ready");setSubmittedEnquiryId("");setSubmittedAmount(0);setCart([]);setCartOpen(false);}
 
   const today=new Date(); const minDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const googleMapsUrl=form.deliveryLat!==null && form.deliveryLon!==null
@@ -220,7 +226,38 @@ export default function Storefront({ products }: { products: Product[] }) {
     <section className="section enquiry-section" id="enquire">
       <div className="section-heading"><div className="eyebrow">Begin a conversation</div><h2>Tell us what you have in mind.</h2><p>Share a few details and our team will help bring your gifting idea together.</p></div>
       <div className="enquiry-wrap">
-      {success ? <div className="success-card" role="status"><div className="success-check">✓</div><div className="eyebrow">Thank you</div><h2>Enquiry successfully sent.</h2><p>Please stay tuned as our team will get back to you for further next steps.</p><button className="button button-outline" onClick={reset}>Start another enquiry</button></div> :
+      {success ? <div className="success-card" role="status">
+        <div className="eyebrow">Demo checkout · No real payment</div>
+        {demoPaymentStatus === "ready" && <>
+          <div className="success-check">₹</div><h2>Review your test checkout.</h2>
+          <p>Your enquiry has been saved. You can now simulate the payment experience. No money will be collected.</p>
+          {submittedEnquiryId && <p><b>Enquiry reference:</b> {submittedEnquiryId}</p>}
+          <div className="demo-payment-summary">
+            <div><span>Selected products</span><b>₹{submittedAmount.toLocaleString("en-IN")}</b></div>
+            {cartProducts.map(line=><div key={line.productId}><span>{line.product.name} × {line.quantity}</span><span>₹{(Number(line.product.price)*line.quantity).toLocaleString("en-IN")}</span></div>)}
+            <div><span>Custom additions</span><span>Pricing not configured</span></div>
+            <div><span>Delivery</span><span>To be configured</span></div>
+            <div><span>Taxes</span><span>To be confirmed</span></div>
+            <div className="demo-payment-total"><span>Indicative product subtotal</span><b>₹{submittedAmount.toLocaleString("en-IN")}</b></div>
+          </div>
+          <p className="demo-payment-notice">TEST MODE ONLY. This amount is an indicative product subtotal, not a final payable total. Add-on pricing, delivery and taxes are not included. No gateway is connected.</p>
+          <div className="form-actions demo-payment-actions">
+            <button type="button" className="button button-outline" onClick={()=>setDemoPaymentStatus("failed")}>Simulate failed payment</button>
+            <button type="button" className="button" onClick={()=>setDemoPaymentStatus("paid")}>Simulate successful payment ↗</button>
+          </div>
+        </>}
+        {demoPaymentStatus === "failed" && <>
+          <div className="success-check">!</div><h2>Payment not completed.</h2>
+          <p>This is a simulated failure. No money was charged and your enquiry remains saved for admin review.</p>
+          <div className="form-actions demo-payment-actions"><button type="button" className="button button-outline" onClick={reset}>Return to storefront</button><button type="button" className="button" onClick={()=>setDemoPaymentStatus("ready")}>Try demo payment again</button></div>
+        </>}
+        {demoPaymentStatus === "paid" && <>
+          <div className="success-check">✓</div><div className="eyebrow">Demo payment complete</div><h2>Test payment successful.</h2>
+          <p>This is a simulated success only. No money was charged, no payment gateway was contacted, and the enquiry is not marked as a real paid order.</p>
+          {submittedEnquiryId && <p><b>Enquiry reference:</b> {submittedEnquiryId}</p>}
+          <button className="button button-outline" onClick={reset}>Start another test</button>
+        </>}
+      </div> :
       <form className="enquiry-card" onSubmit={submit} noValidate onKeyDown={e=>{if(e.key==="Enter" && (e.target as HTMLElement).tagName!=="TEXTAREA" && (e.target as HTMLElement).tagName!=="BUTTON"){e.preventDefault();}}}>
         <div className="eyebrow">Your gifting brief · Step {String(step+1).padStart(2,"0")} of 05</div><div className="step-top"><h2>{steps[step]}</h2><span>{Math.round(((step+1)/5)*100)}%</span></div><div className="progress-track"><span style={{width:`${((step+1)/5)*100}%`}}/></div>
 
