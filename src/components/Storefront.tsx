@@ -269,11 +269,9 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (step < 4) { setStep(current => Math.min(4, current + 1)); return; }
-    if (step === 4) {
-      if (form.name.trim().length < 2) { setError("Please enter your name before submitting."); return; }
-      if (!/^[+]?[-\d\s()]{7,20}$/.test(form.phone.trim())) { setError("Please enter a valid WhatsApp number."); return; }
-    }
+    if (step !== 2) return;
+    if (form.name.trim().length < 2) { setError("Please enter your name before submitting."); return; }
+    if (!/^[+]?[-\d\s()]{7,20}$/.test(form.phone.trim())) { setError("Please enter a valid WhatsApp number."); return; }
     setError(""); setSubmitting(true);
     try {
       const allocated = new Map<string, number>();
@@ -286,7 +284,9 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       const result=await response.json();
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
       setSubmittedEnquiryId(String(result.enquiryId || ""));
-      setSubmittedAmount(cartTotal);
+      const curatedTotal = giftPackages.filter(pkg => pkg.hamperType === "curated").reduce((sum,pkg) => sum + Number(curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.price || 0), 0);
+      const addonTotal = giftPackages.reduce((sum,pkg) => sum + pkg.addons.reduce((sub,id) => sub + Number(addons.find(a=>a.id===id)?.price || 0), 0), 0);
+      setSubmittedAmount(cartTotal + curatedTotal + addonTotal);
       setDemoPaymentStatus("ready");
       setSuccess(true);
     } catch(e) {
@@ -382,7 +382,6 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
             <div className="two-fields"><label className="form-field"><span>Occasion</span><select value={pkg.occasion} onChange={e=>updateGiftPackage(pkg.id,{occasion:e.target.value})}><option value="">Select occasion</option>{["Wedding","Engagement","Anniversary","Birthday","Festive gifting","Housewarming","Retirement","Thoughtful surprise","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label className="form-field"><span>Delivery date</span><input type="date" min={minDate} value={pkg.deliveryDate} onChange={e=>updateGiftPackage(pkg.id,{deliveryDate:e.target.value})}/></label></div>
             {pkg.hamperType === "custom" && <div className="gift-allocation"><b>Assign products to this package</b><small>Set the quantity of each product going to this recipient. Quantities across all packages must add up to your bag.</small>
               {cartProducts.map(line=><div className="gift-allocation-row" key={line.productId}><span>{line.product.name}<small>In your bag: {line.quantity}</small></span><label><span className="sr-only">Quantity of {line.product.name} in package {index+1}</span><input type="number" min="0" max={line.quantity} step="1" value={pkg.items.find(item=>item.productId===line.productId)?.quantity || 0} onChange={e=>setGiftItemQuantity(pkg.id,line.productId,Math.max(0,Math.min(line.quantity,Number(e.target.value)||0)))}/></label></div>)}
-            </div>
             </div>}
             {pkg.hamperType === "curated" && <div className="gift-allocation"><b>{curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.name || "Curated hamper"}</b><small>This is a fixed, pre-configured hamper. Its contents cannot be changed.</small><p>{curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.contents.join(" · ")}</p></div>}
             {pkg.hamperType === "custom" && <div className="package-addons">
