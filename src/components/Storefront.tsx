@@ -202,7 +202,7 @@ export default function Storefront({ products }: { products: Product[] }) {
     }
     setError(""); setSubmitting(true);
     try {
-      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, cartItems: cartProducts.map(line => ({ productId: line.productId, quantity: line.quantity })), giftPackages: giftPackages.map(pkg => ({ ...pkg, items: pkg.items }))})});
+      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, cartItems: cartProducts.map(line => ({ productId: line.productId, quantity: line.quantity })), giftPackages: giftPackages.map(pkg => ({ ...pkg, items: pkg.items, addons: pkg.addons.map(name => ({ name, quantity: 1 })) }))})});
       const result=await response.json();
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
       setSubmittedEnquiryId(String(result.enquiryId || ""));
