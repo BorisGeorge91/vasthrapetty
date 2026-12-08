@@ -15,6 +15,20 @@ const enquirySchema = z.object({
   selectedProduct: z.string().uuid().optional().or(z.literal("")).default(""),
   cartItems: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).max(20).optional().default([]),
   addons: z.array(z.string().max(160)).max(20).optional().default([]),
+  giftPackages: z.array(z.object({
+    recipientName: z.string().max(160).optional().default(""),
+    occasion: z.string().max(120).optional().default(""),
+    deliveryDate: z.string().max(10).optional().default(""),
+    deliveryAddress: z.string().max(1200).optional().default(""),
+    deliveryPostcode: z.string().max(20).optional().default(""),
+    deliveryLat: z.number().min(-90).max(90).nullable().optional(),
+    deliveryLon: z.number().min(-180).max(180).nullable().optional(),
+    deliveryInstructions: z.string().max(1200).optional().default(""),
+    recipientMessage: z.string().max(2000).optional().default(""),
+    notes: z.string().max(2000).optional().default(""),
+    items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(20),
+    addons: z.array(z.object({ name: z.string().min(1).max(160), quantity: z.number().int().min(1).max(20).default(1) })).max(20).optional().default([]),
+  })).min(1).max(20).optional(),
   customNotes: z.string().max(2000).optional().default(""),
   name: z.string().trim().min(2, "Please enter your name.").max(160),
   phone: z.string().trim().regex(/^[+]?[-\d\s()]{7,20}$/, "Please enter a valid WhatsApp number."),
@@ -54,6 +68,16 @@ export async function POST(request: Request) {
     if (error) {
       console.error("Supabase enquiry submission failed:", error.message);
       return NextResponse.json({ error: "We couldn't save your enquiry. Please try again." }, { status: 500 });
+    }
+    if (payload.giftPackages?.length) {
+      const { error: packagesError } = await supabase.rpc("save_enquiry_gift_packages", {
+        p_enquiry_id: data,
+        p_packages: payload.giftPackages,
+      });
+      if (packagesError) {
+        console.error("Saving gift packages failed:", packagesError.message);
+        return NextResponse.json({ error: "Your enquiry was created, but we couldn't save its gift package details. Please contact us with reference " + data + "." }, { status: 500 });
+      }
     }
     return NextResponse.json({ ok: true, enquiryId: data }, { status: 201 });
   } catch (error) {
