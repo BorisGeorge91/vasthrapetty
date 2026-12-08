@@ -97,3 +97,30 @@
 .enquiry-status-select.status-cancelled{background-color:#f2eeee;color:#77706d;border-color:#e2dcda}
 .enquiry-filter.status-filter{background-color:#f3eee7;color:#51483e;border-color:#e4dbd0;min-width:130px}
 .admin-enquiry-heading .enquiry-status-select{align-self:flex-start}
+
+/* Order lifecycle funnel */
+.lifecycle-panel{padding:22px}
+.lifecycle-panel .admin-panel-heading{align-items:flex-start}
+.lifecycle-unit{font-size:8px;letter-spacing:.13em;text-transform:uppercase;color:#897e70;border:1px solid #e6ded3;padding:6px 8px;white-space:nowrap}
+.order-funnel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 28px}
+.funnel-stage{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px 6px;text-align:left;padding:14px 12px;border:1px solid #e7dfd5;background:#faf8f4;color:var(--ink);cursor:pointer;min-width:0}
+.funnel-stage:hover{border-color:#b8a58e;background:#f4eee6}
+.funnel-stage-number{font-size:8px;letter-spacing:.12em;color:#988a78}
+.funnel-stage-name{grid-column:1/-1;font-size:10px;color:#6d6256;min-height:27px}
+.funnel-stage strong{font:500 27px var(--display);color:var(--taupe)}
+.funnel-bar{align-self:center;height:5px;background:#e9e2d8;border-radius:10px;overflow:hidden}
+.funnel-bar i{display:block;height:100%;background:#9d8971;border-radius:10px}
+.package-funnel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:20px;border-top:1px solid var(--line)}
+.package-funnel-heading h3{font:400 22px var(--display);color:var(--taupe);margin:0 0 5px}
+.package-funnel-heading p{font-size:10px;color:#81786d;margin:0}
+.package-funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
+.package-funnel-stage{background:#f1eee8;padding:13px 10px;min-width:0}
+.package-funnel-stage span{display:block;font-size:9px;color:#766d62;min-height:25px}
+.package-funnel-stage strong{display:block;font:500 25px var(--display);color:#5d5143;margin-top:6px}
+.lifecycle-note{font-size:9px;color:#81786d;line-height:1.6;margin-top:14px}
+.order-stage-editor select,.package-lifecycle-controls select{border:1px solid var(--line);background:var(--ivory);padding:9px 10px;font-size:10px;text-transform:capitalize;max-width:100%}
+.package-lifecycle-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px;padding:14px;background:#f7f4ef}
+.package-lifecycle-controls label{display:flex;flex-direction:column;gap:6px}
+.package-lifecycle-controls label span{font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:#81786d}
+@media(max-width:850px){.order-funnel{grid-template-columns:repeat(2,minmax(0,1fr))}.package-funnel{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.lifecycle-panel{padding:14px}.package-funnel{grid-template-columns:repeat(2,minmax(0,1fr))}.package-lifecycle-controls{grid-template-columns:1fr}.funnel-stage{padding:11px 9px}}
