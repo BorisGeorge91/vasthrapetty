@@ -26,7 +26,8 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState("overview");
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);\n  const [payments, setPayments] = useState<Payment[]>([]);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -72,12 +73,14 @@ export default function AdminDashboard() {
     const [cats, prods, enqs, pays] = await Promise.all([
       db.from("categories").select("id,name,slug").order("display_order"),
       db.from("products").select("id,name,description,price,status,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
-      db.from("enquiries").select("id,created_at,status,demo_payment_status,demo_payment_amount,demo_payment_attempt_count,demo_payment_updated_at,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name),gift_packages(id,package_number,recipient_name,occasion,delivery_date,delivery_address,delivery_postcode,recipient_message,delivery_instructions,gift_package_items(product_name_snapshot,unit_price_snapshot,quantity),gift_package_addons(addon_name,quantity))").order("created_at", { ascending: false }).limit(200),\n      db.from("payments").select("id,enquiry_id,amount,currency,provider,payment_method,status,provider_order_id,provider_payment_id,gateway_fee,settlement_amount,refunded_amount,created_at,paid_at,settled_at,refunded_at").order("created_at", { ascending: false }).limit(500),
+      db.from("enquiries").select("id,created_at,status,demo_payment_status,demo_payment_amount,demo_payment_attempt_count,demo_payment_updated_at,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name),gift_packages(id,package_number,recipient_name,occasion,delivery_date,delivery_address,delivery_postcode,recipient_message,delivery_instructions,gift_package_items(product_name_snapshot,unit_price_snapshot,quantity),gift_package_addons(addon_name,quantity))").order("created_at", { ascending: false }).limit(200),
+      db.from("payments").select("id,enquiry_id,amount,currency,provider,payment_method,status,provider_order_id,provider_payment_id,gateway_fee,settlement_amount,refunded_amount,created_at,paid_at,settled_at,refunded_at").order("created_at", { ascending: false }).limit(500),
     ]);
     if (cats.error || prods.error || enqs.error || pays.error) setError(cats.error?.message || prods.error?.message || enqs.error?.message || pays.error?.message || "Could not load workspace data.");
     setCategories((cats.data || []) as Category[]);
     setProducts((prods.data || []) as unknown as Product[]);
-    setEnquiries((enqs.data || []) as unknown as Enquiry[]);\n    setPayments((pays.data || []) as unknown as Payment[]);
+    setEnquiries((enqs.data || []) as unknown as Enquiry[]);
+    setPayments((pays.data || []) as unknown as Payment[]);
     setLoading(false);
   }, [db]);
 
@@ -89,7 +92,16 @@ export default function AdminDashboard() {
 
   const publishedCount = products.filter(p => p.status === "published").length;
   const newCount = enquiries.filter(e => e.status === "new").length;
-  const draftsCount = products.filter(p => p.status === "draft").length;\n  const successfulPayments = payments.filter(p => p.status === "succeeded" || p.status === "partially_refunded" || p.status === "refunded");\n  const totalCollected = successfulPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);\n  const totalRefunded = successfulPayments.reduce((sum, p) => sum + Number(p.refunded_amount || 0), 0);\n  const totalFees = successfulPayments.reduce((sum, p) => sum + Number(p.gateway_fee || 0), 0);\n  const netCollected = totalCollected - totalRefunded - totalFees;\n  const pendingPayments = payments.filter(p => p.status === "created" || p.status === "pending").length;\n  const failedPayments = payments.filter(p => p.status === "failed").length;\n  const packageCount = enquiries.reduce((sum, e) => sum + (e.gift_packages?.length || 0), 0);\n  const upcomingPackages = enquiries.flatMap(e => (e.gift_packages || []).map(pkg => ({ ...pkg, customer: e.customers?.full_name || "Customer", enquiryId: e.id }))).filter(pkg => pkg.delivery_date && pkg.delivery_date >= new Date().toISOString().slice(0,10)).sort((x,y) => String(x.delivery_date).localeCompare(String(y.delivery_date))).slice(0,6);
+  const draftsCount = products.filter(p => p.status === "draft").length;
+  const successfulPayments = payments.filter(p => p.status === "succeeded" || p.status === "partially_refunded" || p.status === "refunded");
+  const totalCollected = successfulPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const totalRefunded = successfulPayments.reduce((sum, p) => sum + Number(p.refunded_amount || 0), 0);
+  const totalFees = successfulPayments.reduce((sum, p) => sum + Number(p.gateway_fee || 0), 0);
+  const netCollected = totalCollected - totalRefunded - totalFees;
+  const pendingPayments = payments.filter(p => p.status === "created" || p.status === "pending").length;
+  const failedPayments = payments.filter(p => p.status === "failed").length;
+  const packageCount = enquiries.reduce((sum, e) => sum + (e.gift_packages?.length || 0), 0);
+  const upcomingPackages = enquiries.flatMap(e => (e.gift_packages || []).map(pkg => ({ ...pkg, customer: e.customers?.full_name || "Customer", enquiryId: e.id }))).filter(pkg => pkg.delivery_date && pkg.delivery_date >= new Date().toISOString().slice(0,10)).sort((x,y) => String(x.delivery_date).localeCompare(String(y.delivery_date))).slice(0,6);
   const shownEnquiries = useMemo(() => filter === "all" ? enquiries : enquiries.filter(e => e.status === filter), [filter, enquiries]);
 
   async function signIn(event: FormEvent) {
