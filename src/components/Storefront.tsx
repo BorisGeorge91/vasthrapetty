@@ -249,6 +249,25 @@ export default function Storefront({ products }: { products: Product[] }) {
       ...pkg, addons: pkg.addons.includes(item) ? pkg.addons.filter(value => value !== item) : [...pkg.addons, item]
     }));
   }
+  function continueStep() {
+    setError("");
+    if (step === 0) {
+      if (!giftPackages.length) { setError("Add at least one recipient package to continue."); return; }
+      if (giftPackages.some(pkg => !pkg.recipientName.trim())) { setError("Add a recipient name to every gift package."); return; }
+      if (giftPackages.some(pkg => !pkg.deliveryAddress.trim())) { setError("Add a delivery address inside each recipient's package."); return; }
+      if (giftPackages.some(pkg => pkg.items.length === 0)) { setError("Assign at least one product to every gift package."); return; }
+      const allocated = new Map<string, number>();
+      for (const pkg of giftPackages) for (const item of pkg.items) allocated.set(item.productId, (allocated.get(item.productId) || 0) + item.quantity);
+      if (cartProducts.some(line => (allocated.get(line.productId) || 0) !== line.quantity)) {
+        setError("The quantities assigned across gift packages must exactly match your shopping bag."); return;
+      }
+    }
+    if (step === 1) {
+      if (form.name.trim().length < 2) { setError("Please enter your name."); return; }
+      if (!/^[+]?[-\\d\\s()]{7,20}$/.test(form.phone.trim())) { setError("Please enter a valid WhatsApp number."); return; }
+    }
+    setStep(current => Math.min(2, current + 1));
+  }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step < 4) { setStep(current => Math.min(4, current + 1)); return; }
@@ -380,7 +399,7 @@ export default function Storefront({ products }: { products: Product[] }) {
         {step===1 && <section className="form-step"><div className="eyebrow">Your details</div><h3>Where can we reach you?</h3><p>Share your contact details so our team can discuss the hamper with you.</p><div className="two-fields"><label className="form-field"><span>Your name *</span><input required minLength={2} autoComplete="name" value={form.name} onChange={e=>change("name",e.target.value)} placeholder="Name"/></label><label className="form-field"><span>WhatsApp number *</span><input required type="tel" minLength={7} maxLength={20} autoComplete="tel" value={form.phone} onChange={e=>change("phone",e.target.value)} placeholder="+91 98765 43210"/></label></div><label className="form-field"><span>Email (optional)</span><input type="email" value={form.email} onChange={e=>change("email",e.target.value)} placeholder="Email address"/></label><label className="form-field"><span>Anything else you&apos;d like us to know? (optional)</span><textarea value={form.brief} onChange={e=>change("brief",e.target.value)} placeholder="Additional notes for our team."/></label></section>}        {step===2 && <section className="form-step"><div className="eyebrow">Final check</div><h3>Review your gifting order</h3><p>Check each recipient, the gifts assigned to them and their delivery destination before sending your enquiry.</p>{giftPackages.map((pkg,index)=><div className="gift-package-card" key={pkg.id}><div className="eyebrow">Gift package ${index+1}</div><h4>{pkg.recipientName || "Recipient name not added"}</h4><p>{pkg.items.map(item=>{const product=cartProducts.find(line=>line.productId===item.productId)?.product;return product?product.name+" × "+item.quantity:null;}).filter(Boolean).join(", ") || "No products assigned"}</p><div className="review-address"><b>Delivery destination</b><span>{[pkg.deliveryAddress,pkg.deliveryPostcode,pkg.deliveryInstructions].filter(Boolean).join(", ") || "Address not added"}</span><span>{pkg.deliveryDate || "Delivery date not selected"}</span></div><p><b>Occasion:</b> {pkg.occasion || "Not specified"}</p><p><b>Message:</b> {pkg.recipientMessage || "No message"}</p>{pkg.addons.length>0&&<p><b>Add-ons:</b> {pkg.addons.join(", ")}</p>}</div>)}<div className="cart-total"><span>Estimated product total</span><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><p className="cart-disclaimer">Delivery and custom additions, if any, will be confirmed by our team. This is an enquiry, not a payment.</p></section>}
 
         {error&&<div className="form-error" role="alert">{error}</div>}
-        <div className="form-actions"><button type="button" className="button button-outline" disabled={step===0||submitting} onClick={()=>setStep(v=>Math.max(0,v-1))}>← Back</button><span className="form-note">You can leave any question unanswered.</span>{step<2?<button type="button" className="button" onClick={()=>setStep(v=>Math.min(2,v+1))}>Continue →</button>:<button type="submit" className="button" disabled={submitting}>{submitting?"Saving enquiry…":"Submit form ↗"}</button>}</div>
+        <div className="form-actions"><button type="button" className="button button-outline" disabled={step===0||submitting} onClick={()=>setStep(v=>Math.max(0,v-1))}>← Back</button><span className="form-note">You can leave any question unanswered.</span>{step<2?<button type="button" className="button" onClick={continueStep}>Continue →</button>:<button type="submit" className="button" disabled={submitting}>{submitting?"Saving enquiry…":"Submit form ↗"}</button>}</div>
       </form>}
       </div>
     </section>
