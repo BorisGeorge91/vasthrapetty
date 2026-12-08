@@ -18,7 +18,7 @@ const enquirySchema = z.object({
   addons: z.array(z.string().max(160)).max(20).optional().default([]),
   giftPackages: z.array(z.object({
     hamperType: z.enum(["custom","curated"]).default("custom"),
-    curatedHamperId: z.string().uuid().optional(),
+    curatedHamperId: z.string().uuid().optional().or(z.literal("")),
     recipientName: z.string().max(160).optional().default(""),
     occasion: z.string().max(120).optional().default(""),
     deliveryDate: z.string().max(10).optional().default(""),
