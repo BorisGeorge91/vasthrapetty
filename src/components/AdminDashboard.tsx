@@ -176,7 +176,7 @@ export default function AdminDashboard() {
   </section></main>;
 
   return <main className="admin-page">
-    <aside className="admin-sidebar"><div className="admin-side-brand">VASTRAPETTY</div><div className="admin-side-label">WORKSPACE</div>
+    <aside className="admin-sidebar"><div className="admin-side-brand">VASTHRAPETTY</div><div className="admin-side-label">WORKSPACE</div>
       {["overview", "products", "add", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add a product" : item === "products" ? "Catalogue" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
@@ -204,7 +204,7 @@ export default function AdminDashboard() {
             <div><b>WhatsApp</b><span>{selectedEnquiry.customers?.whatsapp_number || "Not provided"}</span></div>
             <div><b>Email</b><span>{selectedEnquiry.customers?.email || "Not provided"}</span></div>
             <div><b>Occasion</b><span>{selectedEnquiry.occasion || "Not specified"}</span></div>
-            <div><b>Budget</b><span>{selectedEnquiry.budget || "Not specified"}</span></div>
+            
             <div><b>Delivery date</b><span>{selectedEnquiry.delivery_date || "Not specified"}</span></div>
             <div className="wide"><b>Delivery address</b><span>{selectedEnquiry.delivery_address || "Not provided"}</span></div>
             <div><b>PIN code</b><span>{selectedEnquiry.delivery_postcode || "Not provided"}</span></div>
@@ -222,7 +222,7 @@ export default function AdminDashboard() {
       </div>}
       {tab === "enquiries" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Customer enquiries</h2><select className="enquiry-filter" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All statuses</option>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
         {loading ? <p>Loading enquiries…</p> : shownEnquiries.length ? <div className="admin-enquiries">{shownEnquiries.map(enquiry => <article className="admin-enquiry" key={enquiry.id}><div className="admin-enquiry-heading"><div><small>{new Date(enquiry.created_at).toLocaleString("en-IN")}</small><h3>{enquiry.customers?.full_name || "Customer enquiry"}</h3><p>{enquiry.customers?.whatsapp_number || enquiry.customers?.email || "No contact details provided"}</p><button type="button" className="quiet-action" onClick={()=>setSelectedEnquiry(enquiry)}>View full questionnaire ↗</button></div><select value={enquiry.status} onChange={e => updateEnquiryStatus(enquiry, e.target.value)}>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
-          <div className="enquiry-facts"><span><b>Occasion</b>{enquiry.occasion || "Not specified"}</span><span><b>Budget</b>{enquiry.budget || "Not specified"}</span><span><b>Delivery date</b>{enquiry.delivery_date || "Not specified"}</span></div>
+          <div className="enquiry-facts"><span><b>Occasion</b>{enquiry.occasion || "Not specified"}</span><span><b>Delivery date</b>{enquiry.delivery_date || "Not specified"}</span></div>
           <p className="enquiry-address">{enquiry.delivery_address || "No delivery address provided"} {enquiry.delivery_postcode || ""}</p>
           {enquiry.enquiry_items?.map((item, i) => <p className="enquiry-detail" key={i}>{item.quantity && item.quantity > 1 ? `${item.quantity} × ` : ""} {item.product_name_snapshot} {item.unit_price_snapshot !== null ? "· " + money(item.unit_price_snapshot) + " each" : ""}</p>)}
           {enquiry.enquiry_addons?.length ? <p className="enquiry-detail">Add-ons: {enquiry.enquiry_addons.map(a => a.addon_name).join(", ")}</p> : null}
