@@ -8,7 +8,7 @@ export default async function HomePage() {
       const { count, error } = await supabase
         .from("products")
         .select("id", { count: "exact", head: true })
-        .eq("is_published", true);
+        .eq("status", "published");
       if (!error && (count ?? 0) > 0) {
         catalogueMessage = "Our collection is being refreshed. Please enquire to discover the latest hampers.";
       }
