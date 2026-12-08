@@ -106,6 +106,7 @@ function AddressAutocompleteInput({ value, postcode, onChange, onSelect, placeho
 
 export default function Storefront({ products, addons = [], curatedHampers = [] }: { products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
   const [step,setStep] = useState(0);
+  const [catalogueChoice,setCatalogueChoice] = useState<"curated"|"custom"|null>(null);
   const [giftingArrangement,setGiftingArrangement] = useState<"one_hamper"|"multiple_same_recipient"|"multiple_recipients"| "">("");
   const [form,setForm] = useState<EnquiryData>(blank);
   const [suggestions,setSuggestions] = useState<AddressSuggestion[]>([]);
@@ -385,13 +386,38 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       <div className="hero-art"><div className="hero-art-inner"><span className="hero-art-kicker">THE ART OF GIVING</span><span className="hero-art-initial">V</span><span className="hero-art-bottom">A CONSIDERED COLLECTION</span></div></div>
     </section>
     <section className="section" id="collection">
-      <div className="section-heading"><div className="eyebrow">The collection</div><h2>Considered gifting,<br/><em>beautifully presented.</em></h2><p>Each hamper is an invitation to make an occasion feel more personal.</p></div>
-      {curatedHampers.length > 0 && <><div className="eyebrow">Ready-made · No customisation needed</div><h3>Curated hampers</h3><div className="product-grid">{curatedHampers.map(hamper=><article className="product-card" key={hamper.id}><div className="product-image">{hamper.imageUrl?<Image src={hamper.imageUrl} alt={hamper.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{hamper.name}</div>}</div><div className="product-info"><div className="eyebrow">Ready-made hamper</div><h3>{hamper.name}</h3><p>{hamper.description}</p><p>{hamper.contents.join(" · ")}</p><div className="product-price">₹{Number(hamper.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>{setGiftPackages(current=>[...current,{id:crypto.randomUUID(),hamperType:"curated",curatedHamperId:hamper.id,recipientName:"",occasion:"",deliveryDate:"",deliveryAddress:"",deliveryPostcode:"",deliveryLat:null,deliveryLon:null,deliveryInstructions:"",recipientMessage:"",notes:"",items:[],addons:[]}]);setStep(0);document.getElementById("enquire")?.scrollIntoView({behavior:"smooth"});}}>Choose this hamper ↗</button></div></article>)}</div></>}
-      <div className="eyebrow">Build your own · Choose individual products</div><h3>Custom hamper products</h3>
-      {products.length ? <div className="product-grid">{products.map(product=><article className="product-card" key={product.id}>
-        <div className="product-image">{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{product.name}</div>}</div>
-        <div className="product-info"><div className="eyebrow">{product.categoryName||"The collection"}</div><h3>{product.name}</h3><p>{product.description}</p><div className="product-price">₹{Number(product.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart(product.id)}>Add to cart <span>＋</span></button></div>
-      </article>)}</div> : <div className="empty-catalogue">Our collection is being thoughtfully prepared. Please enquire to begin a bespoke hamper.</div>}
+      <div className="section-heading"><div className="eyebrow">The collection</div><h2>How would you like<br/><em>to make someone feel special?</em></h2><p>Start by choosing the kind of hamper you'd like to create.</p></div>
+      {!catalogueChoice ? <div className="catalogue-choice-grid">
+        <button type="button" className="catalogue-choice-card" onClick={()=>setCatalogueChoice("curated")}>
+          <span className="eyebrow">Thoughtfully put together</span><strong>Choose a curated hamper</strong><span>Explore our ready-made collections, selected and arranged by Vasthrapetty. No customisation needed.</span><span className="catalogue-choice-link">Explore curated hampers ↗</span>
+        </button>
+        <button type="button" className="catalogue-choice-card" onClick={()=>setCatalogueChoice("custom")}>
+          <span className="eyebrow">Make it personal</span><strong>Create your own hamper</strong><span>Choose individual products and add-ons to put together a gift that's uniquely yours.</span><span className="catalogue-choice-link">Build your own hamper ↗</span>
+        </button>
+      </div> : <>
+        <div className="catalogue-choice-toolbar">
+          <button type="button" className="catalogue-back-link" onClick={()=>setCatalogueChoice(null)}>← Change hamper type</button>
+          <div className="eyebrow">{catalogueChoice === "curated" ? "Ready-made collection" : "Build your own collection"}</div>
+        </div>
+        {catalogueChoice === "curated" ? <>
+          <h3>Curated hampers</h3>
+          {curatedHampers.length ? <div className="product-grid">{curatedHampers.map(hamper=><article className="product-card" key={hamper.id}><div className="product-image">{hamper.imageUrl?<Image src={hamper.imageUrl} alt={hamper.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{hamper.name}</div>}</div><div className="product-info"><div className="eyebrow">Ready-made hamper</div><h3>{hamper.name}</h3><p>{hamper.description}</p>{hamper.contents.length>0&&<p>{hamper.contents.join(" · ")}</p>}<div className="product-price">₹{Number(hamper.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>{setGiftPackages(current=>[...current,{id:crypto.randomUUID(),hamperType:"curated",curatedHamperId:hamper.id,recipientName:"",occasion:"",deliveryDate:"",deliveryAddress:"",deliveryPostcode:"",deliveryLat:null,deliveryLon:null,deliveryInstructions:"",recipientMessage:"",notes:"",items:[],addons:[]}]);setStep(0);document.getElementById("enquire")?.scrollIntoView({behavior:"smooth"});}}>Choose this hamper ↗</button></div></article>)}</div> : <div className="empty-catalogue">Our curated collection is being thoughtfully prepared. Please check back soon or create your own hamper.</div>}
+        </> : <>
+          <h3>Choose your products</h3>
+          <p className="catalogue-intro">Select the pieces you'd like to include. You can add products to your bag and assign them to each recipient in the next step.</p>
+          {products.length ? <div className="product-grid">{products.map(product=><article className="product-card" key={product.id}>
+            <div className="product-image">{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{product.name}</div>}</div>
+            <div className="product-info"><div className="eyebrow">{product.categoryName||"The collection"}</div><h3>{product.name}</h3><p>{product.description}</p><div className="product-price">₹{Number(product.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart(product.id)}>Add to cart <span>＋</span></button></div>
+          </article>)}</div> : <div className="empty-catalogue">Our collection is being thoughtfully prepared. Please enquire to begin a bespoke hamper.</div>}
+          {addons.length>0 && <div className="custom-addon-catalogue">
+            <div className="eyebrow">The finishing touches</div><h3>Add-ons</h3><p className="catalogue-intro">Discover the little extras that make a gift more personal. You can choose add-ons for each recipient when you personalise your hamper.</p>
+            <div className="product-grid">{addons.map(item=><article className="product-card" key={item.id}>
+              <div className="product-image">{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</div>
+              <div className="product-info"><div className="eyebrow">Optional add-on</div><h3>{item.name}</h3><p>{item.description}</p><div className="product-price">₹{Number(item.price).toLocaleString("en-IN")}</div><span className="catalogue-addon-note">Choose for each hamper during personalisation</span></div>
+            </article>)}</div>
+          </div>}
+        </>}
+      </>}
     </section>
     <section className="note-band"><h2>A little more personal. A little more memorable.</h2><p>THOUGHTFULLY CURATED · BEAUTIFULLY GIFTED</p></section>
     <section className="section enquiry-section" id="enquire">
