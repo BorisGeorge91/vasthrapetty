@@ -337,9 +337,10 @@ input,textarea,select{accent-color:var(--taupe)}
 .hero h1 em,.section-heading h2 em{color:var(--stone)}
 .section{padding-top:clamp(64px,7vw,90px);padding-bottom:clamp(64px,7vw,90px)}
 .section-heading{margin-bottom:clamp(30px,4vw,46px)}
-.note-band,.catalogue-choice-card{background:var(--sand);color:var(--ink)}
+.note-band{background:var(--sand);color:var(--ink)}
+.catalogue-choice-card{background-color:var(--sand);color:var(--ink)}
 .note-band h2,.catalogue-choice-card strong{color:var(--taupe)}
-.catalogue-choice-card:hover{background:#cfc2b2;border-color:var(--taupe)}
+.catalogue-choice-card:hover{background-color:#cfc2b2;border-color:var(--taupe)}
 .enquiry-card,.success-card,.admin-panel,.admin-login{background:#fff}
 .form-field input,.form-field select,.form-field textarea,.admin-form-field input,.admin-form-field textarea,.admin-form-field select{background:var(--ivory);border-color:var(--line);color:var(--ink)}
 .form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--taupe);box-shadow:0 0 0 2px rgba(85,77,65,.08)}
