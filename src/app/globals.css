@@ -435,3 +435,15 @@ input,textarea,select{accent-color:var(--taupe)}
   #collection .custom-builder-products>.product-grid{grid-template-columns:1fr}
   #collection .custom-builder-products .product-image{height:220px}
 }
+
+/* Recipient-first hamper allocation */
+.recipient-hamper-option{display:flex;align-items:flex-start;gap:13px;padding:15px 12px;margin-top:10px;border:1px solid var(--line);background:rgba(255,255,255,.48);cursor:pointer}
+.recipient-hamper-option:has(input:checked){border-color:var(--taupe);background:#f1ece4}
+.recipient-hamper-option input{flex:0 0 auto;width:17px;height:17px;margin:3px 0 0;accent-color:var(--taupe)}
+.recipient-hamper-option span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.recipient-hamper-option b{font:500 18px var(--display);color:var(--taupe)}
+.recipient-hamper-option small{font-size:10px;line-height:1.6;color:#756c61}
+.recipient-hamper-option input:disabled{opacity:.4;cursor:not-allowed}
+.review-hamper-row{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+.review-hamper-row b{font:500 18px var(--display);color:var(--taupe)}
+.review-hamper-row small{font-size:10px;line-height:1.6;color:#756c61}
