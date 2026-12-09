@@ -385,9 +385,6 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       return checked ? { ...recipient, assignedHamperIds: recipient.assignedHamperIds.filter(id => id !== hamperId) } : recipient;
     }));
   }
-  function updatePackageDelivery(packageId: string, patch: Partial<Pick<GiftPackageDraft, "deliveryAddress" | "deliveryPostcode" | "deliveryLat" | "deliveryLon" | "deliveryInstructions">>) {
-    setGiftPackages(current => current.map(pkg => pkg.id === packageId ? { ...pkg, ...patch } : pkg));
-  }
   function continueStep() {
     setError("");
     if (step === 1) {
