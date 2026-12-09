@@ -389,3 +389,22 @@ input,textarea,select{accent-color:var(--taupe)}
 .hamper-preview-empty span{font:52px var(--display)}
 .hamper-preview-empty small{font-size:9px;letter-spacing:.16em;text-transform:uppercase}
 @media(max-width:680px){.hamper-live-preview{grid-template-columns:1fr;padding:17px;gap:8px}.hamper-preview-copy{max-width:none}.hamper-preview-stage{min-height:180px}.hamper-preview-item{width:62px;height:68px}}
+
+/* Side-by-side custom hamper builder with a persistent live preview */
+#collection .custom-builder-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,.85fr);gap:30px;align-items:start;margin-top:18px}
+#collection .custom-builder-products{min-width:0}
+#collection .custom-builder-products>.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#collection .custom-builder-products .custom-addon-catalogue{margin-top:42px}
+#collection .hamper-builder-summary{position:sticky;top:24px;align-self:start;margin:0;min-width:0;padding:22px;background:rgba(250,247,241,.96);border:1px solid rgba(85,77,65,.2);box-shadow:0 12px 34px rgba(63,52,39,.07)}
+#collection .hamper-live-preview{grid-template-columns:1fr;gap:8px;margin:14px 0 18px;padding:14px}
+#collection .hamper-preview-copy{max-width:none}
+#collection .hamper-preview-copy strong{font-size:23px}
+#collection .hamper-preview-stage{min-height:210px}
+#collection .hamper-preview-items{max-width:100%}
+#collection .hamper-preview-item{width:68px;height:76px}
+#collection .hamper-builder-line{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#collection .hamper-builder-subtotal{grid-column:1/-1;text-align:right}
+#collection .hamper-builder-confirm{width:100%;justify-content:center;gap:12px}
+@media(max-width:1050px){#collection .custom-builder-layout{grid-template-columns:minmax(0,1.3fr) minmax(280px,.9fr);gap:18px}#collection .custom-builder-products>.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#collection .custom-builder-layout{grid-template-columns:1fr}#collection .hamper-builder-summary{position:relative;top:auto;grid-row:1}#collection .custom-builder-products>.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#collection .custom-builder-products>.product-grid{grid-template-columns:1fr}}
