@@ -198,7 +198,8 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     }
     return seeds;
   }, [cartProducts, form.occasion, form.deliveryDate, form.city, form.pin, form.deliveryLat, form.deliveryLon, form.deliveryInstructions]);
-  const cartCount = cartProducts.reduce((sum,line)=>sum+line.quantity,0);
+  // The navigation badge counts physical hampers, not individual products/add-ons.
+  const cartCount = customCartGroups.length + cartProducts.filter(line => line.product.isCuratedHamper).reduce((sum, line) => sum + line.quantity, 0);
   const cartTotal = cartProducts.reduce((sum,line)=>sum+Number(line.product.price)*line.quantity,0);
   const visibleSuggestions = form.city.trim().length >= 3 && !form.deliveryPlaceId ? suggestions : [];
 
