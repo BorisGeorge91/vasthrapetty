@@ -401,10 +401,10 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     <section className="section" id="collection">
       <div className="section-heading"><div className="eyebrow">The collection</div><h2>How would you like<br/><em>to make someone feel special?</em></h2><p>Start by choosing the kind of hamper you'd like to create.</p></div>
       {!catalogueChoice ? <div className="catalogue-choice-grid">
-        <button type="button" className="catalogue-choice-card" onClick={()=>setCatalogueChoice("curated")}>
+        <button type="button" className="catalogue-choice-card catalogue-choice-curated" onClick={()=>setCatalogueChoice("curated")}>
           <span className="eyebrow">Thoughtfully put together</span><strong>Choose a curated hamper</strong><span>Explore our ready-made collections, selected and arranged by Vasthrapetty. No customisation needed.</span><span className="catalogue-choice-link">Explore curated hampers ↗</span>
         </button>
-        <button type="button" className="catalogue-choice-card" onClick={()=>setCatalogueChoice("custom")}>
+        <button type="button" className="catalogue-choice-card catalogue-choice-custom" onClick={()=>setCatalogueChoice("custom")}>
           <span className="eyebrow">Make it personal</span><strong>Create your own hamper</strong><span>Choose individual products and add-ons to put together a gift that's uniquely yours.</span><span className="catalogue-choice-link">Build your own hamper ↗</span>
         </button>
       </div> : <>
