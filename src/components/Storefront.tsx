@@ -369,7 +369,11 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     setForm(current=>({...current,addons:current.addons.includes(item)?current.addons.filter(x=>x!==item):[...current.addons,item]}));
   }
   function updateGiftPackage(id: string, patch: Partial<GiftPackageDraft>) {
-    setGiftPackages(current => current.map(pkg => pkg.id === id ? { ...pkg, ...patch } : pkg));
+    setGiftPackages(current => {
+      const index = current.findIndex(pkg => pkg.id === id);
+      if (index < 0) return current;
+      return current.map((pkg, position) => position === index ? { ...pkg, ...patch } : pkg);
+    });
   }
   function addGiftPackage() {
     // A new recipient package must start with a completed hamper from the catalogue.
@@ -567,7 +571,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
           {!giftPackages.length && <div className="gift-allocation"><b>No hampers in your order yet</b><small>Choose a curated hamper or build a custom hamper from products and add-ons. Each completed hamper will appear here for recipient assignment.</small><button type="button" className="button button-outline" onClick={()=>{setCatalogueChoice(null);document.getElementById("collection")?.scrollIntoView({behavior:"smooth",block:"start"});}}>Explore hampers</button></div>}
           {giftPackages.map((pkg,index)=><div className="gift-package-card" key={pkg.id}>
             <div className="gift-package-card-heading"><div><div className="eyebrow">{pkg.hamperType === "curated" ? "Curated hamper · " : "Custom hamper · "}Package {String(index+1).padStart(2,"0")}</div><h4>{pkg.recipientName.trim() || "Assign a recipient"}</h4></div>{giftPackages.length>1&&<button type="button" className="quiet-action" onClick={()=>removeGiftPackage(pkg.id)}>Remove hamper</button>}</div>
-            <label className="form-field"><span>Recipient name</span><input value={pkg.recipientName} onChange={e=>updateGiftPackage(pkg.id,{recipientName:e.target.value})} placeholder="Enter the recipient’s name"/></label>
+            <label className="form-field"><span>Recipient name</span><input type="text" name={`recipient-${pkg.id}`} autoComplete="off" value={pkg.recipientName} onChange={e=>updateGiftPackage(pkg.id,{recipientName:e.currentTarget.value})} placeholder="Enter the recipient’s name"/></label>
             <div className="two-fields"><label className="form-field"><span>Occasion</span><select value={pkg.occasion} onChange={e=>updateGiftPackage(pkg.id,{occasion:e.target.value})}><option value="">Select occasion</option>{["Wedding","Engagement","Anniversary","Birthday","Festive gifting","Housewarming","Retirement","Thoughtful surprise","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label className="form-field"><span>Delivery date</span><input type="date" min={minDate} value={pkg.deliveryDate} onChange={e=>updateGiftPackage(pkg.id,{deliveryDate:e.target.value})}/></label></div>
             {pkg.hamperType === "custom" && <div className="gift-allocation"><b>Hamper contents</b><small>These products and add-ons belong to this hamper and will travel together to its assigned recipient.</small>
               {pkg.items.length === 0 && pkg.addons.length === 0 && <p className="hamper-builder-empty">No contents found in this hamper.</p>}
