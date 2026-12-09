@@ -34,6 +34,12 @@ type GiftPackageDraft = {
   items: CartLine[];
   addons: CartLine[];
 };
+type RecipientDraft = {
+  id: string; name: string; occasion: string; deliveryDate: string;
+  deliveryAddress: string; deliveryPostcode: string; deliveryLat: number | null;
+  deliveryLon: number | null; deliveryInstructions: string; recipientMessage: string;
+  assignedHamperIds: string[];
+};
 type AddressSuggestion = { placeId: string; text: string };
 type AddressDetails = {
   placeId: string;
@@ -123,6 +129,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   const [cart,setCart] = useState<CartLine[]>([]);
   const [hamperDraft,setHamperDraft] = useState<CartLine[]>([]);
   const [giftPackages,setGiftPackages] = useState<GiftPackageDraft[]>([]);
+  const [recipients,setRecipients] = useState<RecipientDraft[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
   const [cartReady,setCartReady] = useState(false);
   const [addressBusy,setAddressBusy] = useState(false);
@@ -220,30 +227,21 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     if (cartReady) localStorage.setItem("vasthrapetty-cart", JSON.stringify(cart));
   }, [cart,cartReady]);
 
-  // Each completed cart hamper becomes one recipient package. Contents stay attached
-  // to that hamper; recipients never allocate loose products from a shared pool.
+  // Keep the cart's completed hampers as independent, assignable units.
   useEffect(() => {
     if (step !== 1) return;
     setGiftPackages(current => {
       const existing = new Map(current.map(pkg => [pkg.sourceHamperId, pkg]));
-      return hamperPackageSeeds.map(seed => {
-        const previous = existing.get(seed.sourceHamperId);
-        return previous ? {
-          ...seed,
-          recipientName: previous.recipientName,
-          occasion: previous.occasion,
-          deliveryDate: previous.deliveryDate,
-          deliveryAddress: previous.deliveryAddress,
-          deliveryPostcode: previous.deliveryPostcode,
-          deliveryLat: previous.deliveryLat,
-          deliveryLon: previous.deliveryLon,
-          deliveryInstructions: previous.deliveryInstructions,
-          recipientMessage: previous.recipientMessage,
-          notes: previous.notes,
-        } : seed;
-      });
+      return hamperPackageSeeds.map(seed => existing.get(seed.sourceHamperId) || seed);
     });
+    setRecipients(current => current.length ? current : [{
+      id: crypto.randomUUID(), name: "", occasion: form.occasion, deliveryDate: form.deliveryDate,
+      deliveryAddress: form.city, deliveryPostcode: form.pin, deliveryLat: form.deliveryLat,
+      deliveryLon: form.deliveryLon, deliveryInstructions: form.deliveryInstructions,
+      recipientMessage: "", assignedHamperIds: [],
+    }]);
   }, [step, hamperPackageSeeds]);
+
 
   useEffect(() => () => {
     if (addressLookupTimer.current) clearTimeout(addressLookupTimer.current);
@@ -368,71 +366,27 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   function toggleAddon(item:string) {
     setForm(current=>({...current,addons:current.addons.includes(item)?current.addons.filter(x=>x!==item):[...current.addons,item]}));
   }
-  function updateGiftPackage(id: string, patch: Partial<GiftPackageDraft>) {
-    setGiftPackages(current => {
-      const index = current.findIndex(pkg => pkg.id === id);
-      if (index < 0) return current;
-      return current.map((pkg, position) => position === index ? { ...pkg, ...patch } : pkg);
-    });
+  function updateRecipient(id: string, patch: Partial<RecipientDraft>) {
+    setRecipients(current => current.map(recipient => recipient.id === id ? { ...recipient, ...patch } : recipient));
   }
-  function addGiftPackage() {
-    // A new recipient package must start with a completed hamper from the catalogue.
-    setCatalogueChoice(null);
-    setHamperDraft([]);
-    document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  function addRecipient() {
+    setRecipients(current => [...current, {
+      id: crypto.randomUUID(), name: "", occasion: form.occasion, deliveryDate: form.deliveryDate,
+      deliveryAddress: "", deliveryPostcode: "", deliveryLat: null, deliveryLon: null,
+      deliveryInstructions: "", recipientMessage: "", assignedHamperIds: [],
+    }]);
   }
-  function setGiftItemQuantity(packageId: string, productId: string, quantity: number) {
-    setGiftPackages(current => current.map(pkg => {
-      if (pkg.id !== packageId) return pkg;
-      const items = pkg.items.filter(item => item.productId !== productId);
-      if (quantity > 0) items.push({ productId, quantity });
-      return { ...pkg, items };
+  function removeRecipient(id: string) {
+    setRecipients(current => current.filter(recipient => recipient.id !== id));
+  }
+  function assignHamper(recipientId: string, hamperId: string, checked: boolean) {
+    setRecipients(current => current.map(recipient => {
+      if (recipient.id === recipientId) return { ...recipient, assignedHamperIds: checked ? [...recipient.assignedHamperIds.filter(id => id !== hamperId), hamperId] : recipient.assignedHamperIds.filter(id => id !== hamperId) };
+      return checked ? { ...recipient, assignedHamperIds: recipient.assignedHamperIds.filter(id => id !== hamperId) } : recipient;
     }));
-  }
-  function copyFirstAddress(packageId: string) {
-    const first = giftPackages[0];
-    if (!first) return;
-    updateGiftPackage(packageId, {
-      deliveryAddress: first.deliveryAddress, deliveryPostcode: first.deliveryPostcode,
-      deliveryLat: first.deliveryLat, deliveryLon: first.deliveryLon,
-      deliveryInstructions: first.deliveryInstructions,
-    });
   }
   function updatePackageDelivery(packageId: string, patch: Partial<Pick<GiftPackageDraft, "deliveryAddress" | "deliveryPostcode" | "deliveryLat" | "deliveryLon" | "deliveryInstructions">>) {
-    if (giftingArrangement === "multiple_same_recipient") {
-      setGiftPackages(current => current.map(pkg => ({ ...pkg, ...patch })));
-      return;
-    }
-    updateGiftPackage(packageId, patch);
-  }
-  function removeGiftPackage(id: string) {
-    const target = giftPackages.find(pkg => pkg.id === id);
-    if (!target) return;
-    if (target.hamperType === "curated") {
-      if (target.sourceHamperId.startsWith("curated:curated-hamper:")) {
-        const productId = target.sourceHamperId.split(":").slice(1, -1).join(":");
-        setCart(current => current.flatMap(line => {
-          if (line.productId !== productId) return [line];
-          return line.quantity > 1 ? [{ ...line, quantity: line.quantity - 1 }] : [];
-        }));
-      } else {
-        const hamperId = target.sourceHamperId.slice("curated:".length);
-        setCart(current => current.filter(line => line.hamperId !== hamperId));
-      }
-      return;
-    }
-    setCart(current => current.filter(line => target.sourceHamperId === "legacy-custom"
-      ? Boolean(line.hamperId) || line.productId.startsWith("curated-hamper:")
-      : line.hamperId !== target.sourceHamperId));
-  }
-  function togglePackageAddon(packageId: string, productId: string) {
-    setGiftPackages(current => current.map(pkg => {
-      if (pkg.id !== packageId) return pkg;
-      const existing = pkg.addons.find(item => item.productId === productId);
-      return { ...pkg, addons: existing
-        ? pkg.addons.filter(item => item.productId !== productId)
-        : [...pkg.addons, { productId, quantity: 1 }] };
-    }));
+    setGiftPackages(current => current.map(pkg => pkg.id === packageId ? { ...pkg, ...patch } : pkg));
   }
   function continueStep() {
     setError("");
@@ -443,7 +397,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     if (step !== 3) return;
     setError(""); setSubmitting(true);
     try {
-      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, cartItems: cartProducts.filter(line => !line.product.isCuratedHamper && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(line.productId)).map(line => ({ productId: line.productId, quantity: line.quantity })), giftingArrangement, giftPackages: giftPackages.map(pkg => ({ ...pkg, items: pkg.hamperType === "curated" ? [] : pkg.items.filter(item => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(item.productId)), addons: pkg.addons.filter(addon => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(addon.productId)).map(addon => ({ addonId: addon.productId, quantity: addon.quantity })) }))})});
+      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, cartItems: cartProducts.filter(line => !line.product.isCuratedHamper && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(line.productId)).map(line => ({ productId: line.productId, quantity: line.quantity })), giftingArrangement, giftPackages: recipients.flatMap(recipient => recipient.assignedHamperIds.map(hamperId => { const pkg = giftPackages.find(item => item.id === hamperId)!; return { ...pkg, recipientName: recipient.name, occasion: recipient.occasion, deliveryDate: recipient.deliveryDate, deliveryAddress: recipient.deliveryAddress, deliveryPostcode: recipient.deliveryPostcode, deliveryLat: recipient.deliveryLat, deliveryLon: recipient.deliveryLon, deliveryInstructions: recipient.deliveryInstructions, recipientMessage: recipient.recipientMessage, items: pkg.hamperType === "curated" ? [] : pkg.items.filter(item => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(item.productId)), addons: pkg.addons.filter(addon => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(addon.productId)).map(addon => ({ addonId: addon.productId, quantity: addon.quantity })) }; }))})});
       const result=await response.json();
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
       setSubmittedEnquiryId(String(result.enquiryId || ""));
@@ -569,26 +523,21 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
         <div className="eyebrow">Your gifting brief · Step {String(step+1).padStart(2,"0")} of 04</div><div className="step-top"><h2>{steps[step]}</h2><span>{Math.round(((step+1)/4)*100)}%</span></div><div className="progress-track"><span style={{width:`${((step+1)/4)*100}%`}}/></div>
 
         {step===0 && <section className="form-step"><div className="eyebrow">Gifting arrangement</div><h3>How are you sending your gifts?</h3><p>Choose the arrangement that best describes your order. Each physical hamper will have its own personal message.</p><div className="gift-arrangement-options"><label className={giftingArrangement==="one_hamper"?"gift-arrangement-choice selected":"gift-arrangement-choice"}><input type="radio" name="giftingArrangement" checked={giftingArrangement==="one_hamper"} onChange={()=>setGiftingArrangement("one_hamper")}/><span><b>One hamper, one recipient</b><small>One gift going to one person and one address.</small></span></label><label className={giftingArrangement==="multiple_same_recipient"?"gift-arrangement-choice selected":"gift-arrangement-choice"}><input type="radio" name="giftingArrangement" checked={giftingArrangement==="multiple_same_recipient"} onChange={()=>setGiftingArrangement("multiple_same_recipient")}/><span><b>Multiple hampers, one recipient</b><small>Several separate gifts going to the same person and address.</small></span></label><label className={giftingArrangement==="multiple_recipients"?"gift-arrangement-choice selected":"gift-arrangement-choice"}><input type="radio" name="giftingArrangement" checked={giftingArrangement==="multiple_recipients"} onChange={()=>setGiftingArrangement("multiple_recipients")}/><span><b>Gifts for multiple recipients</b><small>Different people, with the option of different delivery addresses.</small></span></label></div></section>}
-        {step===1 && <section className="form-step"><div className="eyebrow">Your hampers & recipients</div><h3>Assign each hamper to a recipient</h3><p>Every hamper is already a complete gift. Assign one recipient and delivery destination to each hamper below.</p>
-          {!giftPackages.length && <div className="gift-allocation"><b>No hampers in your order yet</b><small>Choose a curated hamper or build a custom hamper from products and add-ons. Each completed hamper will appear here for recipient assignment.</small><button type="button" className="button button-outline" onClick={()=>{setCatalogueChoice(null);document.getElementById("collection")?.scrollIntoView({behavior:"smooth",block:"start"});}}>Explore hampers</button></div>}
-          {giftPackages.map((pkg,index)=><div className="gift-package-card" key={pkg.id}>
-            <div className="gift-package-card-heading"><div><div className="eyebrow">{pkg.hamperType === "curated" ? "Curated hamper · " : "Custom hamper · "}Package {String(index+1).padStart(2,"0")}</div><h4>{pkg.recipientName.trim() || "Assign a recipient"}</h4></div>{giftPackages.length>1&&<button type="button" className="quiet-action" onClick={()=>removeGiftPackage(pkg.id)}>Remove hamper</button>}</div>
-            <label className="form-field"><span>Recipient name</span><input type="text" name={`recipient-${pkg.id}`} autoComplete="off" value={pkg.recipientName} onChange={e=>updateGiftPackage(pkg.id,{recipientName:e.currentTarget.value})} placeholder="Enter the recipient’s name"/></label>
-            <div className="two-fields"><label className="form-field"><span>Occasion</span><select value={pkg.occasion} onChange={e=>updateGiftPackage(pkg.id,{occasion:e.target.value})}><option value="">Select occasion</option>{["Wedding","Engagement","Anniversary","Birthday","Festive gifting","Housewarming","Retirement","Thoughtful surprise","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label className="form-field"><span>Delivery date</span><input type="date" min={minDate} value={pkg.deliveryDate} onChange={e=>updateGiftPackage(pkg.id,{deliveryDate:e.target.value})}/></label></div>
-            {pkg.hamperType === "custom" && <div className="gift-allocation"><b>Hamper contents</b><small>These products and add-ons belong to this hamper and will travel together to its assigned recipient.</small>
-              {pkg.items.length === 0 && pkg.addons.length === 0 && <p className="hamper-builder-empty">No contents found in this hamper.</p>}
-              {[...pkg.items.map(item=>({...item,kind:"product" as const})),...pkg.addons.map(item=>({...item,kind:"addon" as const}))].map(line=>{const item=[...products,...addons].find(product=>product.id===line.productId);return <div className="gift-allocation-row" key={line.kind+line.productId}><div className="gift-allocation-product">{item?.imageUrl?<Image src={item.imageUrl} alt="" width={52} height={52} unoptimized/>:<span className="gift-allocation-placeholder">V</span>}<span><b>{item?.name || "Item"}</b><small>{line.kind === "addon" ? "Add-on" : "Product"} · Quantity {line.quantity}</small></span></div></div>;})}
-            </div>}
-            {pkg.hamperType === "curated" && <div className="gift-allocation"><div className="gift-allocation-product">{curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.imageUrl ? <Image src={curatedHampers.find(h=>h.id===pkg.curatedHamperId)!.imageUrl!} alt={curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.name || "Curated hamper"} width={72} height={72} unoptimized/> : <span className="gift-allocation-placeholder">V</span>}<span><b>{curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.name || "Curated hamper"}</b><small>Fixed hamper · Assigned to the recipient named above. Contents cannot be changed.</small></span></div><p>{curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.contents.join(" · ")}</p></div>}
-            {(giftingArrangement !== "multiple_same_recipient" || index === 0) && <div className="package-delivery-fields">
-              <label className="form-field"><span>{giftingArrangement === "multiple_same_recipient" ? "Shared delivery address for all hampers" : `Delivery address for ${pkg.recipientName.trim() || `Package ${index+1}`} (optional)`}</span><AddressAutocompleteInput value={pkg.deliveryAddress} postcode={pkg.deliveryPostcode} placeholder="Start typing the delivery address" onChange={value=>updatePackageDelivery(pkg.id,{deliveryAddress:value,deliveryLat:null,deliveryLon:null,deliveryPostcode:""})} onSelect={place=>updatePackageDelivery(pkg.id,{deliveryAddress:place.formattedAddress,deliveryPostcode:place.postcode,deliveryLat:place.latitude,deliveryLon:place.longitude})}/></label>
-              <div className="two-fields"><label className="form-field"><span>PIN code</span><input value={pkg.deliveryPostcode} onChange={e=>updatePackageDelivery(pkg.id,{deliveryPostcode:e.target.value})} placeholder="PIN code"/></label><label className="form-field"><span>Apartment / floor / landmark</span><input value={pkg.deliveryInstructions} onChange={e=>updatePackageDelivery(pkg.id,{deliveryInstructions:e.target.value})} placeholder="Optional instructions"/></label></div>
-              {giftingArrangement === "multiple_same_recipient" && <small className="shared-delivery-note">This address will be used for all hampers in this order.</small>}
-            </div>}
-            <label className="form-field"><span>Message for this recipient</span><textarea value={pkg.recipientMessage} onChange={e=>updateGiftPackage(pkg.id,{recipientMessage:e.target.value})} placeholder="A personal note to accompany this gift."/></label>
+        {step===1 && <section className="form-step"><div className="eyebrow">Recipients & hamper allocation</div><h3>Who are you gifting?</h3><p>Add each recipient, then select the completed hampers they should receive. A recipient can receive multiple hampers; each hamper can be assigned only once.</p>
+          {!giftPackages.length && <div className="gift-allocation"><b>No completed hampers in your order</b><small>Build or choose your hampers first, then return here to assign them.</small></div>}
+          {recipients.map((recipient,index)=><div className="gift-package-card" key={recipient.id}>
+            <div className="gift-package-card-heading"><div><div className="eyebrow">Recipient {String(index+1).padStart(2,"0")}</div><h4>{recipient.name.trim() || "New recipient"}</h4></div>{recipients.length>1&&<button type="button" className="quiet-action" onClick={()=>removeRecipient(recipient.id)}>Remove recipient</button>}</div>
+            <label className="form-field"><span>Recipient name</span><input value={recipient.name} onChange={e=>updateRecipient(recipient.id,{name:e.currentTarget.value})} placeholder="Enter the recipient’s name"/></label>
+            <div className="two-fields"><label className="form-field"><span>Occasion</span><select value={recipient.occasion} onChange={e=>updateRecipient(recipient.id,{occasion:e.target.value})}><option value="">Select occasion</option>{["Wedding","Engagement","Anniversary","Birthday","Festive gifting","Housewarming","Retirement","Thoughtful surprise","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label className="form-field"><span>Delivery date</span><input type="date" min={minDate} value={recipient.deliveryDate} onChange={e=>updateRecipient(recipient.id,{deliveryDate:e.target.value})}/></label></div>
+            <div className="gift-allocation"><b>Assign hampers</b><small>Select every hamper this recipient should receive.</small>
+              {giftPackages.map(pkg=>{const curated=curatedHampers.find(h=>h.id===pkg.curatedHamperId);const assignedTo=recipients.find(other=>other.id!==recipient.id&&other.assignedHamperIds.includes(pkg.id));return <label className="recipient-hamper-option" key={pkg.id}><input type="checkbox" checked={recipient.assignedHamperIds.includes(pkg.id)} disabled={Boolean(assignedTo)} onChange={e=>assignHamper(recipient.id,pkg.id,e.target.checked)}/><span><b>{pkg.hamperType==="curated"?(curated?.name||"Curated hamper"):"Custom hamper"}</b><small>{pkg.hamperType==="curated"?(curated?.contents.join(" · ")||"Fixed curated gift"):[...pkg.items.map(item=>[...products,...addons].find(p=>p.id===item.productId)?.name||"Item"),...pkg.addons.map(item=>addons.find(p=>p.id===item.productId)?.name||"Add-on")].join(" · ")}</small>{assignedTo&&<small>Assigned to {assignedTo.name||"another recipient"}</small>}</span></label>;})}
+            </div>
+            <label className="form-field"><span>Delivery address</span><AddressAutocompleteInput value={recipient.deliveryAddress} postcode={recipient.deliveryPostcode} placeholder="Start typing the delivery address" onChange={value=>updateRecipient(recipient.id,{deliveryAddress:value,deliveryLat:null,deliveryLon:null,deliveryPostcode:""})} onSelect={place=>updateRecipient(recipient.id,{deliveryAddress:place.formattedAddress,deliveryPostcode:place.postcode,deliveryLat:place.latitude,deliveryLon:place.longitude})}/></label>
+            <div className="two-fields"><label className="form-field"><span>PIN code</span><input value={recipient.deliveryPostcode} onChange={e=>updateRecipient(recipient.id,{deliveryPostcode:e.target.value})} placeholder="PIN code"/></label><label className="form-field"><span>Apartment / floor / landmark</span><input value={recipient.deliveryInstructions} onChange={e=>updateRecipient(recipient.id,{deliveryInstructions:e.target.value})} placeholder="Optional instructions"/></label></div>
+            <label className="form-field"><span>Message for this recipient</span><textarea value={recipient.recipientMessage} onChange={e=>updateRecipient(recipient.id,{recipientMessage:e.target.value})} placeholder="A personal note to accompany these gifts."/></label>
           </div>)}
-          {giftPackages.length > 0 && <button type="button" className="button button-outline gift-add-package" onClick={addGiftPackage}>＋ Add another hamper</button>}
-
+          <button type="button" className="button button-outline gift-add-package" onClick={addRecipient}>＋ Add another recipient</button>
+          {giftPackages.length>0&&<div className="gift-allocation"><b>Allocation status</b><small>{giftPackages.filter(pkg=>recipients.some(recipient=>recipient.assignedHamperIds.includes(pkg.id))).length} of {giftPackages.length} hampers assigned. Unassigned hampers can be allocated before continuing.</small></div>}
         </section>}
         {step===2 && <section className="form-step"><div className="eyebrow">Your details</div><h3>Where can we reach you?</h3><p>Share your contact details so our team can discuss the hamper with you.</p><div className="two-fields"><label className="form-field"><span>Your name *</span><input autoComplete="name" value={form.name} onChange={e=>change("name",e.target.value)} placeholder="Name"/></label><label className="form-field"><span>WhatsApp number *</span><input type="tel" autoComplete="tel" value={form.phone} onChange={e=>change("phone",e.target.value)} placeholder="+91 98765 43210"/></label></div><label className="form-field"><span>Email (optional)</span><input type="text" inputMode="email" autoComplete="email" value={form.email} onChange={e=>change("email",e.target.value)} placeholder="Email address"/></label><label className="form-field"><span>Anything else you&apos;d like us to know? (optional)</span><textarea value={form.brief} onChange={e=>change("brief",e.target.value)} placeholder="Additional notes for our team."/></label></section>}        {step===3 && <section className="form-step"><div className="eyebrow">Final check</div><h3>Review your gifting order</h3><p>Check each recipient, the gifts assigned to them and their delivery destination before sending your enquiry.</p>{giftPackages.map((pkg,index)=><div className="gift-package-card" key={pkg.id}><div className="eyebrow">Gift package {index+1}</div><h4>{pkg.recipientName || "Recipient name not added"}</h4><p>{pkg.hamperType === "curated" ? (curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.name || "Curated hamper") : pkg.items.map(item=>{const product=cartProducts.find(line=>line.productId===item.productId)?.product;return product?product.name+" × "+item.quantity:null;}).filter(Boolean).join(", ") || "No products assigned"}</p><div className="review-address"><b>Delivery destination</b><span>{[pkg.deliveryAddress,pkg.deliveryPostcode,pkg.deliveryInstructions].filter(Boolean).join(", ") || "Address not added"}</span><span>{pkg.deliveryDate || "Delivery date not selected"}</span></div><p><b>Occasion:</b> {pkg.occasion || "Not specified"}</p><p><b>Message:</b> {pkg.recipientMessage || "No message"}</p>{pkg.addons.length>0&&<p><b>Add-ons:</b> {pkg.addons.map(item=>(addons.find(a=>a.id===item.productId)?.name || item.productId)+" × "+item.quantity).join(", ")}</p>}</div>)}<div className="cart-total"><span>Estimated product subtotal</span><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><p className="cart-disclaimer">Next, you’ll continue to a demo checkout to test the payment experience. No money will be collected. Delivery, taxes and any unpriced custom additions will be confirmed separately.</p></section>}
 
