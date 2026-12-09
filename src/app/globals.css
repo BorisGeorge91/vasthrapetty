@@ -312,7 +312,7 @@
   --display:"Cormorant Garamond",Georgia,serif;
   --body:"Montserrat",Arial,Helvetica,sans-serif;
 }
-body{background:var(--ivory);color:var(--ink);font-family:var(--body);font-weight:400;letter-spacing:.005em}
+body{background-color:var(--ivory);background-image:radial-gradient(ellipse at 16% 18%,rgba(255,255,255,.82),transparent 38%),radial-gradient(ellipse at 84% 62%,rgba(160,143,119,.16),transparent 52%),repeating-linear-gradient(108deg,rgba(105,88,66,.035) 0,rgba(105,88,66,.035) 1px,transparent 1px,transparent 4px),repeating-linear-gradient(18deg,rgba(255,255,255,.32) 0,rgba(255,255,255,.32) 1px,transparent 1px,transparent 6px),repeating-radial-gradient(circle at 35% 45%,rgba(105,88,66,.025) 0,rgba(105,88,66,.025) 1px,transparent 1px,transparent 3px);background-attachment:fixed;color:var(--ink);font-family:var(--body);font-weight:400;letter-spacing:.005em}
 h1,h2,h3,h4,.product-info h3,.cart-drawer-heading h2,.admin-top h1,.admin-panel h2{font-family:var(--display);font-weight:400}
 p,small,label,input,textarea,select,button,table{font-family:var(--body)}
 .site-header{height:92px;background:var(--ivory);border-color:rgba(85,77,65,.2);padding-top:0;padding-bottom:0}
