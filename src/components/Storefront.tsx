@@ -175,7 +175,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     for (const line of cartProducts.filter(item => item.product.isCuratedHamper)) {
       const curatedHamperId = line.productId.slice("curated-hamper:".length);
       for (let index = 0; index < line.quantity; index++) {
-        const sourceHamperId = "curated:" + line.productId + ":" + index;
+        const sourceHamperId = line.hamperId ? "curated:" + line.hamperId : "curated:" + line.productId + ":" + index;
         seeds.push({
           id: sourceHamperId,
           sourceHamperId,
@@ -327,11 +327,16 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     }
   }
   function addToCart(productId: string) {
-    setCart(current => {
-      const existing = current.find(line => line.productId === productId);
-      if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
-      return [...current, { productId, quantity: 1 }];
-    });
+    if (productId.startsWith("curated-hamper:")) {
+      // A curated catalogue selection is one physical hamper, not a loose cart quantity.
+      setCart(current => [...current, { productId, quantity: 1, hamperId: crypto.randomUUID() }]);
+    } else {
+      setCart(current => {
+        const existing = current.find(line => line.productId === productId);
+        if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
+        return [...current, { productId, quantity: 1 }];
+      });
+    }
     setCartOpen(true);
   }
   function addToHamperDraft(productId: string) {
@@ -399,11 +404,16 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     const target = giftPackages.find(pkg => pkg.id === id);
     if (!target) return;
     if (target.hamperType === "curated") {
-      const productId = target.sourceHamperId.split(":").slice(1, -1).join(":");
-      setCart(current => current.flatMap(line => {
-        if (line.productId !== productId) return [line];
-        return line.quantity > 1 ? [{ ...line, quantity: line.quantity - 1 }] : [];
-      }));
+      if (target.sourceHamperId.startsWith("curated:curated-hamper:")) {
+        const productId = target.sourceHamperId.split(":").slice(1, -1).join(":");
+        setCart(current => current.flatMap(line => {
+          if (line.productId !== productId) return [line];
+          return line.quantity > 1 ? [{ ...line, quantity: line.quantity - 1 }] : [];
+        }));
+      } else {
+        const hamperId = target.sourceHamperId.slice("curated:".length);
+        setCart(current => current.filter(line => line.hamperId !== hamperId));
+      }
       return;
     }
     setCart(current => current.filter(line => target.sourceHamperId === "legacy-custom"
@@ -561,7 +571,6 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
             {pkg.hamperType === "custom" && <div className="gift-allocation"><b>Hamper contents</b><small>These products and add-ons belong to this hamper and will travel together to its assigned recipient.</small>
               {pkg.items.length === 0 && pkg.addons.length === 0 && <p className="hamper-builder-empty">No contents found in this hamper.</p>}
               {[...pkg.items.map(item=>({...item,kind:"product" as const})),...pkg.addons.map(item=>({...item,kind:"addon" as const}))].map(line=>{const item=[...products,...addons].find(product=>product.id===line.productId);return <div className="gift-allocation-row" key={line.kind+line.productId}><div className="gift-allocation-product">{item?.imageUrl?<Image src={item.imageUrl} alt="" width={52} height={52} unoptimized/>:<span className="gift-allocation-placeholder">V</span>}<span><b>{item?.name || "Item"}</b><small>{line.kind === "addon" ? "Add-on" : "Product"} · Quantity {line.quantity}</small></span></div></div>;})}
-              <button type="button" className="button button-outline gift-add-more" onClick={addGiftPackage}>＋ Add another hamper</button>
             </div>}
             {pkg.hamperType === "curated" && <div className="gift-allocation"><b>{curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.name || "Curated hamper"}</b><small>Fixed hamper · Assigned to the recipient named above. Contents cannot be changed.</small><p>{curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.contents.join(" · ")}</p></div>}
             {(giftingArrangement !== "multiple_same_recipient" || index === 0) && <div className="package-delivery-fields">
