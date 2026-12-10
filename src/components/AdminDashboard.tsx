@@ -50,6 +50,8 @@ export default function AdminDashboard() {
   const [images, setImages] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("amount_desc");
+  const [deliveryFilter, setDeliveryFilter] = useState("all");
 
   const supabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 
@@ -111,15 +113,18 @@ export default function AdminDashboard() {
   const netCollected = totalCollected - totalRefunded - totalFees;
   const pendingPayments = payments.filter(p => p.status === "created" || p.status === "pending").length;
   const failedPayments = payments.filter(p => p.status === "failed").length;
+  const demoSuccessfulEnquiries = enquiries.filter(e => e.demo_payment_status === "succeeded");
+  const demoFailedEnquiries = enquiries.filter(e => e.demo_payment_status === "failed").length;
+  const demoAmountSimulated = demoSuccessfulEnquiries.reduce((sum, e) => sum + Number(e.demo_payment_amount || 0), 0);
   const packageCount = enquiries.reduce((sum, e) => sum + (e.gift_packages?.length || 0), 0);
   const upcomingPackages = enquiries.flatMap(e => (e.gift_packages || []).map(pkg => ({ ...pkg, customer: e.customers?.full_name || "Customer", enquiryId: e.id }))).filter(pkg => pkg.delivery_date && pkg.delivery_date >= new Date().toISOString().slice(0,10)).sort((x,y) => String(x.delivery_date).localeCompare(String(y.delivery_date))).slice(0,6);
   const giftPackages = enquiries.flatMap(enquiry => (enquiry.gift_packages || []).map(pkg => ({ ...pkg, enquiryId: enquiry.id })));
-  const paidEnquiryIds = new Set(successfulPayments.map(payment => payment.enquiry_id));
+  const paidEnquiryIds = new Set([...successfulPayments.map(payment => payment.enquiry_id), ...demoSuccessfulEnquiries.map(enquiry => enquiry.id)]);
   const orderFunnel = [
     { key: "enquiry_received", label: "Enquiries received", count: enquiries.filter(e => e.order_stage !== "cancelled").length },
     { key: "qualified", label: "Qualified", count: enquiries.filter(e => ["qualified","order_confirmed","payment_received"].includes(e.order_stage) || paidEnquiryIds.has(e.id)).length },
     { key: "order_confirmed", label: "Orders confirmed", count: enquiries.filter(e => ["order_confirmed","payment_received"].includes(e.order_stage) || paidEnquiryIds.has(e.id)).length },
-    { key: "payment_received", label: "Payment received", count: paidEnquiryIds.size },
+    { key: "payment_received", label: "Payment recorded · incl. demo", count: paidEnquiryIds.size },
   ];
   const packageFunnel = [
     { label: "Preparing", count: giftPackages.filter(p => p.preparation_status !== "not_started").length },
@@ -128,7 +133,34 @@ export default function AdminDashboard() {
     { label: "Customer confirmed", count: giftPackages.filter(p => p.customer_confirmation_status === "confirmed").length },
     { label: "Review received", count: giftPackages.filter(p => ["received","published"].includes(p.review_status)).length },
   ];
-  const shownEnquiries = useMemo(() => filter === "all" ? enquiries : enquiries.filter(e => e.status === filter), [filter, enquiries]);
+  const shownEnquiries = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const daysUntil = (date: string | null) => {
+      if (!date) return null;
+      const delivery = new Date(date + "T00:00:00");
+      return Number.isNaN(delivery.getTime()) ? null : Math.round((delivery.getTime() - today.getTime()) / 86400000);
+    };
+    return enquiries
+      .filter(enquiry => filter === "all" || enquiry.status === filter)
+      .filter(enquiry => {
+        const days = daysUntil(enquiry.delivery_date);
+        if (deliveryFilter === "unscheduled") return days === null;
+        if (days === null) return deliveryFilter === "all";
+        if (deliveryFilter === "overdue") return days < 0;
+        if (deliveryFilter === "next7") return days >= 0 && days <= 7;
+        if (deliveryFilter === "next30") return days >= 0 && days <= 30;
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === "amount_asc") return Number(a.demo_payment_amount || 0) - Number(b.demo_payment_amount || 0);
+        if (sortBy === "delivery_asc") return (a.delivery_date || "9999-12-31").localeCompare(b.delivery_date || "9999-12-31");
+        if (sortBy === "delivery_desc") return (b.delivery_date || "").localeCompare(a.delivery_date || "");
+        if (sortBy === "created_asc") return a.created_at.localeCompare(b.created_at);
+        if (sortBy === "created_desc") return b.created_at.localeCompare(a.created_at);
+        return Number(b.demo_payment_amount || 0) - Number(a.demo_payment_amount || 0);
+      });
+  }, [filter, deliveryFilter, sortBy, enquiries]);
 
   async function updateOrderStage(enquiry: Enquiry, next: string) {
     if (!db) return;
@@ -275,6 +307,47 @@ export default function AdminDashboard() {
     setProducts(current => current.map(p => p.id === product.id ? { ...p, status: next } : p));
     setMessage(product.name + " is now " + next + ".");
   }
+  async function deleteProduct(product: Product) {
+    if (!db) return;
+    const typeLabel = product.catalogue_type === "addon" ? "add-on" : "product";
+    if (!window.confirm(`Permanently delete "${product.name}"? This cannot be undone. If it is referenced by existing gift configurations or orders, deletion will be blocked to protect that data.`)) return;
+    setError(""); setMessage("");
+    const imagePaths = (product.product_images || []).map(image => image.storage_path);
+    const { error } = await db.from("products").delete().eq("id", product.id);
+    if (error) {
+      setError(error.message.includes("foreign key") || error.code === "23503"
+        ? `"${product.name}" cannot be deleted because it is referenced by existing records. Archive it instead.`
+        : `Could not delete ${typeLabel}: ${error.message}`);
+      return;
+    }
+    setProducts(current => current.filter(item => item.id !== product.id));
+    if (imagePaths.length) {
+      const { error: storageError } = await db.storage.from("product-images").remove(imagePaths);
+      if (storageError) setMessage(`${product.name} was deleted, but some image files could not be removed from storage.`);
+      else setMessage(`${product.name} deleted.`);
+    } else setMessage(`${product.name} deleted.`);
+  }
+
+  async function deleteHamper(hamper: CuratedHamperAdmin) {
+    if (!db) return;
+    if (!window.confirm(`Permanently delete hamper "${hamper.name}"? This cannot be undone. If it is referenced by an existing order, deletion will be blocked to protect order history.`)) return;
+    setError(""); setMessage("");
+    const imagePaths = (hamper.curated_hamper_images || []).map(image => image.storage_path);
+    const { error } = await db.from("curated_hampers").delete().eq("id", hamper.id);
+    if (error) {
+      setError(error.message.includes("foreign key") || error.code === "23503"
+        ? `"${hamper.name}" cannot be deleted because it is referenced by existing records. Archive it instead.`
+        : `Could not delete hamper: ${error.message}`);
+      return;
+    }
+    setCuratedHampers(current => current.filter(item => item.id !== hamper.id));
+    if (imagePaths.length) {
+      const { error: storageError } = await db.storage.from("product-images").remove(imagePaths);
+      if (storageError) setMessage(`${hamper.name} was deleted, but some image files could not be removed from storage.`);
+      else setMessage(`${hamper.name} deleted.`);
+    } else setMessage(`${hamper.name} deleted.`);
+  }
+
   async function updateEnquiryStatus(enquiry: Enquiry, next: string) {
     if (!db) return;
     const { error } = await db.from("enquiries").update({ status: next }).eq("id", enquiry.id);
@@ -303,7 +376,7 @@ export default function AdminDashboard() {
 
   return <main className="admin-page">
     <aside className="admin-sidebar"><div className="admin-side-brand">VASTHRAPETTY</div><div className="admin-side-label">WORKSPACE</div>
-      {["overview", "products", "add", "hampers", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "hampers" ? "Curated hampers" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
+      {["overview", "products", "add", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
     <section className="admin-main">
@@ -323,8 +396,13 @@ export default function AdminDashboard() {
           <div className="admin-stat"><span>Gift packages</span><strong>{packageCount}</strong><small>Across {enquiries.length} enquiries</small></div>
           <div className="admin-stat"><span>New enquiries</span><strong>{newCount}</strong><small>{publishedCount} published products · {draftsCount} drafts</small></div>
         </div>
+        <div className="admin-stats admin-stats-secondary">
+          <div className="admin-stat"><span>Successful demo checkouts</span><strong>{demoSuccessfulEnquiries.length}</strong><small>Simulated payments only</small></div>
+          <div className="admin-stat"><span>Demo amount simulated</span><strong>{money(demoAmountSimulated)}</strong><small>Not real collections or revenue</small></div>
+          <div className="admin-stat"><span>Failed demo checkouts</span><strong>{demoFailedEnquiries}</strong><small>Test payment attempts</small></div>
+        </div>
         <div className="admin-panel lifecycle-panel">
-          <div className="admin-panel-heading"><div><h2>Order conversion funnel</h2><p>Counts orders through sales stages. Update each order stage in its enquiry.</p></div><span className="lifecycle-unit">ORDER LEVEL</span></div>
+          <div className="admin-panel-heading"><div><h2>Order conversion funnel</h2><p>Includes successful demo simulations and verified gateway payments. Demo amounts are not real collections.</p></div><span className="lifecycle-unit">ORDER LEVEL</span></div>
           <div className="order-funnel">{orderFunnel.map((stage,index)=>{const max=Math.max(1,...orderFunnel.map(s=>s.count));return <button type="button" className="funnel-stage" key={stage.key} onClick={()=>setTab("enquiries")}><span className="funnel-stage-number">0{index+1}</span><span className="funnel-stage-name">{stage.label}</span><strong>{stage.count}</strong><span className="funnel-bar"><i style={{width:(stage.count/max*100)+"%"}}/></span></button>;})}</div>
           <div className="package-funnel-heading"><div><h3>Gift fulfilment & customer experience</h3><p>Counts individual gift packages, not orders.</p></div><span className="lifecycle-unit">PACKAGE LEVEL</span></div>
           <div className="package-funnel">{packageFunnel.map(stage=><div className="package-funnel-stage" key={stage.label}><span>{stage.label}</span><strong>{stage.count}</strong></div>)}</div>
@@ -338,11 +416,11 @@ export default function AdminDashboard() {
           <div className="admin-panel"><h2>Upcoming deliveries</h2>{upcomingPackages.length ? upcomingPackages.map(pkg=><div className="admin-upcoming-row" key={pkg.id}><div><b>{pkg.recipient_name || pkg.customer}</b><small>{pkg.customer} · Gift {pkg.package_number}</small></div><span>{new Date(pkg.delivery_date + "T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</span></div>) : <p>No upcoming delivery dates have been scheduled.</p>}</div>
           <div className="admin-panel"><h2>Recent enquiries</h2>{enquiries.slice(0,6).length ? <div className="admin-recent-list">{enquiries.slice(0,6).map(e=><button type="button" key={e.id} onClick={()=>setSelectedEnquiry(e)}><span><b>{e.customers?.full_name || "Customer"}</b><small>{e.gift_packages?.length || 0} gifts · {e.occasion || "Occasion not set"}</small></span><span>{e.status.replace("_"," ")} ↗</span></button>)}</div> : <p>No enquiries received yet.</p>}</div>
         </div>
-        <div className="admin-demo-note"><b>Demo checkout activity is separate.</b> Demo successes and failures are test simulations only. They are not included in collected, refunded, fees or net settlement figures.</div>
+        <div className="admin-demo-note"><b>Demo checkout metrics are shown separately.</b> Successful and failed simulations appear in the demo metrics and payment funnel, but never contribute to verified collections, refunds, gateway fees or net settlement.</div>
       </div>}
       {tab === "products" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Your catalogue</h2><button className="button" onClick={() => { clearEditor(); setTab("add"); }}>Add a product +</button></div>
-        {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button></div></div></article>; })}</div>}
-        {curatedHampers.length > 0 && <><h2 className="admin-subheading">Hampers</h2><div className="admin-product-grid">{curatedHampers.map(hamper => { const image = hamper.curated_hamper_images?.slice().sort((a,b)=>a.display_order-b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={hamper.id}>{url ? <Image src={url} alt={hamper.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>Hamper · {hamper.status}</small><h3>{hamper.name}</h3><p>{money(hamper.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editCuratedHamper(hamper)}>Edit</button><button className="button button-outline" onClick={async () => { const next = hamper.status === "published" ? "draft" : "published"; const { error } = await db!.from("curated_hampers").update({ status: next }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item)); setMessage(hamper.name + " is now " + next + "."); }}>{hamper.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={async () => { const { error } = await db!.from("curated_hampers").update({ status: "archived" }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: "archived" } : item)); setMessage(hamper.name + " archived."); }}>Archive</button></div></div></article>; })}</div></>}
+        {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteProduct(product)}>Delete</button></div></div></article>; })}</div>}
+        {curatedHampers.length > 0 && <><h2 className="admin-subheading">Hampers</h2><div className="admin-product-grid">{curatedHampers.map(hamper => { const image = hamper.curated_hamper_images?.slice().sort((a,b)=>a.display_order-b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={hamper.id}>{url ? <Image src={url} alt={hamper.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>Hamper · {hamper.status}</small><h3>{hamper.name}</h3><p>{money(hamper.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editCuratedHamper(hamper)}>Edit</button><button className="button button-outline" onClick={async () => { const next = hamper.status === "published" ? "draft" : "published"; const { error } = await db!.from("curated_hampers").update({ status: next }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item)); setMessage(hamper.name + " is now " + next + "."); }}>{hamper.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={async () => { const { error } = await db!.from("curated_hampers").update({ status: "archived" }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: "archived" } : item)); setMessage(hamper.name + " archived."); }}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteHamper(hamper)}>Delete</button></div></div></article>; })}</div></>}
         {!products.length && !curatedHampers.length && !loading && <p>No catalogue items yet. Add your first item.</p>}
       </div>}
       {tab === "add" && <div className="admin-panel"><h2>{editingId ? "Edit catalogue item" : "Add to catalogue"}</h2><form onSubmit={saveProduct}><div className="admin-form-grid">
@@ -384,9 +462,9 @@ export default function AdminDashboard() {
           </div>
         </section>
       </div>}
-      {tab === "enquiries" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Customer enquiries</h2><select className="enquiry-filter status-filter" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All statuses</option>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
+      {tab === "enquiries" && <div className="admin-panel"><div className="admin-panel-heading enquiry-tools"><h2>Customer enquiries</h2><div className="enquiry-tool-filters"><label><span>Status</span><select className="enquiry-filter status-filter" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All statuses</option>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></label><label><span>Delivery</span><select className="enquiry-filter" value={deliveryFilter} onChange={e => setDeliveryFilter(e.target.value)}><option value="all">All delivery dates</option><option value="overdue">Overdue</option><option value="next7">Due in 7 days</option><option value="next30">Due in 30 days</option><option value="unscheduled">No date set</option></select></label><label><span>Sort by</span><select className="enquiry-filter" value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="amount_desc">Indicative amount · highest first</option><option value="amount_asc">Indicative amount · lowest first</option><option value="delivery_asc">Delivery date · soonest first</option><option value="delivery_desc">Delivery date · latest first</option><option value="created_desc">Enquiry date · newest first</option><option value="created_asc">Enquiry date · oldest first</option></select></label></div></div>
         {loading ? <p>Loading enquiries…</p> : shownEnquiries.length ? <div className="admin-enquiries">{shownEnquiries.map(enquiry => <article className="admin-enquiry" key={enquiry.id}><div className="admin-enquiry-heading"><div><small>{new Date(enquiry.created_at).toLocaleString("en-IN")}</small><h3>{enquiry.customers?.full_name || "Customer enquiry"}</h3><p>{enquiry.customers?.whatsapp_number || enquiry.customers?.email || "No contact details provided"}</p><button type="button" className="quiet-action" onClick={()=>setSelectedEnquiry(enquiry)}>View full questionnaire ↗</button></div><select className={`enquiry-status-select status-${enquiry.status}`} value={enquiry.status} onChange={e => updateEnquiryStatus(enquiry, e.target.value)} aria-label={`Status for ${enquiry.customers?.full_name || "customer enquiry"}`}>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
-          <div className="enquiry-facts"><span><b>Occasion</b>{enquiry.occasion || "Not specified"}</span><span><b>Delivery date</b>{enquiry.delivery_date || "Not specified"}</span><span><b>Demo payment</b>{demoPaymentLabel(enquiry.demo_payment_status)}</span><span><b>Indicative subtotal</b>{enquiry.demo_payment_amount == null ? "—" : money(enquiry.demo_payment_amount)}</span></div>
+          <div className="enquiry-facts"><span><b>Occasion</b>{enquiry.occasion || "Not specified"}</span><span><b>Delivery date</b>{enquiry.delivery_date || "Not specified"}{enquiry.delivery_date && <small className="delivery-countdown">{(() => { const days = Math.ceil((new Date(enquiry.delivery_date + "T00:00:00").getTime() - new Date(new Date().toDateString()).getTime()) / 86400000); return days < 0 ? `${Math.abs(days)} days overdue` : days === 0 ? "Due today" : `${days} days remaining`; })()}</small>}</span><span><b>Demo payment</b>{demoPaymentLabel(enquiry.demo_payment_status)}</span><span><b>Indicative subtotal</b>{enquiry.demo_payment_amount == null ? "—" : money(enquiry.demo_payment_amount)}</span></div>
           {enquiry.demo_payment_attempt_count > 0 && <p className="enquiry-detail">Demo attempts: {enquiry.demo_payment_attempt_count} · Last attempt: {enquiry.demo_payment_updated_at ? new Date(enquiry.demo_payment_updated_at).toLocaleString("en-IN") : "—"}</p>}
           <p className="enquiry-address">{enquiry.delivery_address || "No delivery address provided"} {enquiry.delivery_postcode || ""}</p>
           {enquiry.enquiry_items?.map((item, i) => <p className="enquiry-detail" key={i}>{item.quantity && item.quantity > 1 ? `${item.quantity} × ` : ""} {item.product_name_snapshot} {item.unit_price_snapshot !== null ? "· " + money(item.unit_price_snapshot) + " each" : ""}</p>)}

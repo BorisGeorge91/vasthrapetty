@@ -11,14 +11,14 @@ const enquirySchema = z.object({
   deliveryLat: z.number().min(-90).max(90).nullable().optional(),
   deliveryLon: z.number().min(-180).max(180).nullable().optional(),
   occasion: z.string().max(120).optional().default(""),
-  giftingArrangement: z.enum(["one_hamper","multiple_same_recipient","multiple_recipients"]).optional(),
+  giftingArrangement: z.enum(["one_hamper","multiple_same_recipient","multiple_recipients",""]).optional().default(""),
   recipientBrief: z.string().max(2000).optional().default(""),
   selectedProduct: z.string().uuid().optional().or(z.literal("")).default(""),
   cartItems: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).max(20).optional().default([]),
   addons: z.array(z.string().max(160)).max(20).optional().default([]),
   giftPackages: z.array(z.object({
     hamperType: z.enum(["custom","curated"]).default("custom"),
-    curatedHamperId: z.string().uuid().optional(),
+    curatedHamperId: z.string().uuid().optional().or(z.literal("")),
     recipientName: z.string().max(160).optional().default(""),
     occasion: z.string().max(120).optional().default(""),
     deliveryDate: z.string().max(10).optional().default(""),
@@ -31,11 +31,11 @@ const enquirySchema = z.object({
     notes: z.string().max(2000).optional().default(""),
     items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).max(20).optional().default([]),
     addons: z.array(z.object({ addonId: z.string().uuid().optional(), name: z.string().max(160).optional(), quantity: z.number().int().min(1).max(20).default(1) })).max(20).optional().default([]),
-  })).min(1).max(20).optional(),
+  })).max(20).optional().default([]),
   customNotes: z.string().max(2000).optional().default(""),
-  name: z.string().trim().min(2, "Please enter your name.").max(160),
-  phone: z.string().trim().regex(/^[+]?[-\d\s()]{7,20}$/, "Please enter a valid WhatsApp number."),
-  email: z.string().email().max(254).optional().or(z.literal("")).default(""),
+  name: z.string().trim().max(500).optional().default(""),
+  phone: z.string().trim().max(80).optional().default(""),
+  email: z.string().max(500).optional().or(z.literal("")).default(""),
   brief: z.string().max(3000).optional().default(""),
   website: z.string().max(0).optional().default(""),
 });
@@ -50,8 +50,12 @@ export async function POST(request: Request) {
 
   const parsed = enquirySchema.safeParse(body);
   if (!parsed.success) {
+    console.error("Enquiry validation failed:", JSON.stringify(parsed.error.issues.map(issue => ({
+      field: issue.path.join("."),
+      message: issue.message,
+    }))));
     return NextResponse.json(
-      { error: "Some enquiry details are invalid. Please review the form and try again.", details: parsed.error.flatten() },
+      { error: "We couldn’t complete your request just now. Please try again." },
       { status: 400 },
     );
   }
