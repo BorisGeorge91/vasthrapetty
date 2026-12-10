@@ -60,12 +60,13 @@ All form questions remain optional. The enquiry record retains the original subm
 
 ## Deployment
 
-Deploy the repository to a Next.js host such as Vercel. Add these environment variables in the deployment project settings:
+Deploy the repository to Vercel with the project root set to the repository root and the Next.js framework detected automatically. Configure these environment variables in the Vercel project for **Production, Preview and Development**:
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key; this is intended for browser use.
+- `GOOGLE_MAPS_API_KEY` — Google Places API (New) key used only by the server-side address autocomplete and Place Details routes. Keep this variable encrypted/sensitive and never prefix it with `NEXT_PUBLIC_`.
 
-Do not configure a secret/service-role key for the current flows: the public enquiry function and admin RLS are designed to operate without exposing a privileged key.
+The current enquiry and admin flows use the Supabase publishable key with Row Level Security. Do not configure or expose a Supabase secret/service-role key unless a future server-side feature explicitly requires one. After changing environment variables, trigger a new deployment so the build and serverless functions receive the updated configuration.
 
 ## Production hardening still recommended
 
