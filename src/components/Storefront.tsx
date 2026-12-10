@@ -131,6 +131,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   const [giftPackages,setGiftPackages] = useState<GiftPackageDraft[]>([]);
   const [recipients,setRecipients] = useState<RecipientDraft[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
+  const [recentlyAddedHamperId,setRecentlyAddedHamperId] = useState("");
   const [cartReady,setCartReady] = useState(false);
   const [addressBusy,setAddressBusy] = useState(false);
   const [addressError,setAddressError] = useState("");
@@ -332,6 +333,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   }
   function addToCart(productId: string) {
     if (productId.startsWith("curated-hamper:")) {
+      setRecentlyAddedHamperId(productId.slice("curated-hamper:".length));
       // A curated catalogue selection is one physical hamper, not a loose cart quantity.
       setCart(current => [...current, { productId, quantity: 1, hamperId: crypto.randomUUID() }]);
     } else {
@@ -463,7 +465,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
         </div>
         {catalogueChoice === "curated" ? <>
           <h3>Curated hampers</h3>
-          {curatedHampers.length ? <div className="product-grid">{curatedHampers.map(hamper=><article className="product-card" key={hamper.id}><div className="product-image">{hamper.imageUrl?<Image src={hamper.imageUrl} alt={hamper.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{hamper.name}</div>}</div><div className="product-info"><div className="eyebrow">Ready-made hamper</div><h3>{hamper.name}</h3><p>{hamper.description}</p>{hamper.contents.length>0&&<p>{hamper.contents.join(" · ")}</p>}<div className="product-price">₹{Number(hamper.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart("curated-hamper:"+hamper.id)}>Add to cart <span>＋</span></button></div></article>)}</div> : <div className="empty-catalogue">Our curated collection is being thoughtfully prepared. Please check back soon or create your own hamper.</div>}
+          {curatedHampers.length ? <div className="product-grid">{curatedHampers.map(hamper=><article className="product-card" key={hamper.id}><div className="product-image">{hamper.imageUrl?<Image src={hamper.imageUrl} alt={hamper.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{hamper.name}</div>}</div><div className="product-info"><div className="eyebrow">Ready-made hamper</div><h3>{hamper.name}</h3><p>{hamper.description}</p>{hamper.contents.length>0&&<p>{hamper.contents.join(" · ")}</p>}<div className="product-price">₹{Number(hamper.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToCart("curated-hamper:"+hamper.id)}>{recentlyAddedHamperId===hamper.id?"Added to cart ✓":"Add to cart"} <span>{recentlyAddedHamperId===hamper.id?"✓":"＋"}</span></button></div></article>)}</div> : <div className="empty-catalogue">Our curated collection is being thoughtfully prepared. Please check back soon or create your own hamper.</div>}
         </> : <>
           <div className="custom-builder-layout"><div className="custom-builder-products">
           <h3>Choose your products</h3>
