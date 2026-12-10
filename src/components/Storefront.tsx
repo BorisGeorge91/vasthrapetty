@@ -128,6 +128,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   const [paymentError,setPaymentError] = useState("");
   const [cart,setCart] = useState<CartLine[]>([]);
   const [hamperDraft,setHamperDraft] = useState<CartLine[]>([]);
+  const [recentlyAddedCustomHamper,setRecentlyAddedCustomHamper] = useState<{id:string;items:Product[]}|null>(null);
   const [giftPackages,setGiftPackages] = useState<GiftPackageDraft[]>([]);
   const [recipients,setRecipients] = useState<RecipientDraft[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
@@ -360,6 +361,11 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
   function addHamperDraftToCart() {
     if (!hamperDraft.length) return;
     const hamperId = crypto.randomUUID();
+    const addedItems = hamperDraft.map(line => {
+      const product = products.find(item => item.id === line.productId) || addons.find(item => item.id === line.productId);
+      return product ? { ...product, quantity: line.quantity } : null;
+    }).filter((item): item is Product & { quantity: number } => Boolean(item));
+    setRecentlyAddedCustomHamper({ id: hamperId, items: addedItems.map(({quantity,...item}) => item) });
     setCart(current => [...current, ...hamperDraft.map(line => ({ ...line, hamperId }))]);
     setHamperDraft([]);
     setCartOpen(true);
@@ -560,7 +566,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       </form>}
       </div>
     </section>
-    {cartOpen&&<div className="cart-backdrop" role="presentation"><aside className="cart-drawer" role="complementary" aria-label="Your shopping bag"><div className="cart-drawer-heading"><div><div className="eyebrow">Your selection</div><h2>Your shopping bag</h2></div><button type="button" className="cart-close" onClick={()=>setCartOpen(false)} aria-label="Close cart">×</button></div>{cartProducts.length===0?<div className="cart-empty"><p>Your bag is waiting for something thoughtful.</p><button type="button" className="button" onClick={()=>{setCartOpen(false);document.getElementById("collection")?.scrollIntoView({behavior:"smooth"});}}>Explore the collection</button></div>:<><div className="cart-lines">
+    {cartOpen&&<div className="cart-backdrop" role="presentation"><aside className="cart-drawer" role="complementary" aria-label="Your shopping bag"><div className="cart-drawer-heading"><div><div className="eyebrow">Your selection</div><h2>Your shopping bag</h2></div><button type="button" className="cart-close" onClick={()=>setCartOpen(false)} aria-label="Close cart">×</button></div>{recentlyAddedCustomHamper && <div className="cart-added-confirmation" role="status"><div className="eyebrow">Successfully added</div><strong>Your custom hamper is in your bag.</strong><div className="cart-added-items">{recentlyAddedCustomHamper.items.map(item=><div className="cart-added-item" key={item.id}><span>{item.name}</span><span>₹{Number(item.price).toLocaleString("en-IN")}</span></div>)}</div><span className="cart-added-total">Hamper subtotal · ₹{recentlyAddedCustomHamper.items.reduce((sum,item)=>sum+Number(item.price),0).toLocaleString("en-IN")}</span></div>}{cartProducts.length===0 && !recentlyAddedCustomHamper?<div className="cart-empty"><p>Your bag is waiting for something thoughtful.</p><button type="button" className="button" onClick={()=>{setCartOpen(false);document.getElementById("collection")?.scrollIntoView({behavior:"smooth"});}}>Explore the collection</button></div>:<><div className="cart-lines">
             {customCartGroups.map((group,index)=><section className="cart-hamper-card" key={group.id}>
               <div className="cart-hamper-heading"><div><div className="eyebrow">Build your own · hamper {index+1}</div><h3>{group.title}</h3></div><div className="cart-hamper-actions"><span className="cart-hamper-count">{group.lines.reduce((sum,line)=>sum+line.quantity,0)} items</span><button type="button" className="cart-hamper-remove" onClick={()=>setCart(current=>current.filter(line=>group.id==="legacy-custom" ? line.productId.startsWith("curated-hamper:") : line.hamperId!==group.id))}>Remove hamper</button></div></div>
               <div className="cart-hamper-contents">{group.lines.map(line=><div className="cart-hamper-item" key={line.productId}>

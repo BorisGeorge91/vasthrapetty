@@ -530,3 +530,13 @@ input,textarea,select{accent-color:var(--taupe)}
   .delivery-address-mode h4{font-size:22px}
   .delivery-address-mode .gift-arrangement-options{grid-template-columns:1fr}
 }
+
+
+/* Clear confirmation when a completed custom hamper is added to the bag. */
+.cart-added-confirmation{margin:18px 0 20px;padding:18px 20px;background:#f7f4ee;border:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
+.cart-added-confirmation strong{font-size:15px;font-weight:600;color:var(--ink)}
+.cart-added-confirmation>span{font-size:12px;color:var(--muted);line-height:1.5}
+.cart-added-items{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.cart-added-item{display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--ink)}
+.cart-added-item span:last-child,.cart-added-total{white-space:nowrap;font-variant-numeric:tabular-nums}
+.cart-added-total{padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink)}
