@@ -1,0 +1,128 @@
+/* Global responsive foundations. Component-specific styling stays with its component. */
+html {
+  min-width: 320px;
+  scroll-padding-top: var(--space-4);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  overflow-x: clip;
+  background-attachment: scroll;
+}
+
+img,
+video,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+button,
+[role="button"],
+input[type="button"],
+input[type="submit"],
+input[type="reset"] {
+  touch-action: manipulation;
+}
+
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--taupe, #554D41);
+  outline-offset: 3px;
+}
+
+:where(input, select, textarea) {
+  font-size: max(16px, 1em);
+}
+
+/* Shared layout primitives. */
+.responsive-container {
+  width: min(100% - (var(--page-gutter) * 2), var(--content-max));
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.responsive-container--reading {
+  max-width: var(--content-reading);
+}
+
+.responsive-container--wide {
+  max-width: 1440px;
+  width: min(100% - (var(--page-gutter-wide) * 2), 1440px);
+}
+
+.responsive-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns, 1), minmax(0, 1fr));
+  gap: var(--grid-gap, var(--space-4));
+  min-width: 0;
+}
+
+.responsive-grid > * {
+  min-width: 0;
+}
+
+/* Keep common full-height surfaces usable as mobile browser chrome changes. */
+.admin-page,
+.admin-login-page {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+@supports (min-height: 100dvh) {
+  .admin-page,
+  .admin-login-page {
+    min-height: 100dvh;
+  }
+}
+
+/* Safe-area utility for edge-to-edge app surfaces. */
+.safe-area-inset {
+  padding-top: var(--safe-top);
+  padding-right: var(--safe-right);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+}
+
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: var(--space-3);
+  }
+
+  body {
+    background-attachment: scroll;
+  }
+
+  .responsive-container,
+  .responsive-container--wide {
+    width: calc(100% - (var(--page-gutter) * 2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
