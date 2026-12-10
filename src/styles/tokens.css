@@ -1,0 +1,38 @@
+:root {
+  /* Responsive layout breakpoints (documented reference values). */
+  --bp-small-phone: 374px;
+  --bp-phone: 599px;
+  --bp-tablet: 767px;
+  --bp-desktop: 1023px;
+  --bp-wide: 1439px;
+
+  /* Fluid page gutters: compact on phones, capped on large screens. */
+  --page-gutter: clamp(16px, 4vw, 48px);
+  --page-gutter-wide: clamp(24px, 5vw, 72px);
+  --content-max: 1280px;
+  --content-reading: 760px;
+
+  /* Fluid spacing scale. */
+  --space-1: clamp(4px, 0.35vw, 6px);
+  --space-2: clamp(8px, 0.7vw, 12px);
+  --space-3: clamp(12px, 1vw, 16px);
+  --space-4: clamp(16px, 1.5vw, 24px);
+  --space-5: clamp(22px, 2.2vw, 36px);
+  --space-6: clamp(30px, 3.5vw, 56px);
+  --space-7: clamp(42px, 5vw, 80px);
+
+  /* Fluid type scale with accessible minimums. */
+  --text-xs: clamp(0.75rem, 0.72rem + 0.08vw, 0.8125rem);
+  --text-sm: clamp(0.8125rem, 0.78rem + 0.12vw, 0.9375rem);
+  --text-base: clamp(0.875rem, 0.84rem + 0.16vw, 1rem);
+  --text-lg: clamp(1rem, 0.94rem + 0.28vw, 1.25rem);
+  --heading-md: clamp(1.75rem, 1.35rem + 1.5vw, 2.75rem);
+  --heading-lg: clamp(2.25rem, 1.5rem + 3vw, 4.75rem);
+
+  /* Interaction and viewport defaults. */
+  --control-min-height: 44px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
