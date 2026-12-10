@@ -512,3 +512,21 @@ input,textarea,select{accent-color:var(--taupe)}
 .enquiry-tool-filters select{min-width:145px;max-width:220px}
 .delivery-countdown{font-weight:600;color:#8a6240}
 @media(max-width:760px){.enquiry-tools{align-items:stretch}.enquiry-tool-filters{width:100%;display:grid;grid-template-columns:1fr 1fr}.enquiry-tool-filters label:last-child{grid-column:1/-1}.enquiry-tool-filters select{max-width:none;width:100%}}
+
+
+/* Recipient allocation and delivery form spacing refinements. */
+.delivery-address-mode{margin:22px 0 26px;padding:22px 24px;background:#fbf9f5;border:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.delivery-address-mode h4{margin:0;color:var(--taupe);font:400 25px/1.2 var(--display)}
+.delivery-address-mode .gift-arrangement-options{margin:0;gap:12px}
+.delivery-address-mode .form-field{margin:2px 0 0}
+.delivery-address-mode .two-fields{margin-top:0}
+.recipient-hamper-options{align-items:stretch;gap:14px}
+.recipient-hamper-option{height:100%;min-height:124px;box-sizing:border-box}
+.recipient-hamper-details{justify-content:center}
+.recipient-hamper-title{align-items:flex-start}
+.recipient-hamper-title b{overflow-wrap:anywhere}
+@media(max-width:620px){
+  .delivery-address-mode{padding:16px;gap:12px}
+  .delivery-address-mode h4{font-size:22px}
+  .delivery-address-mode .gift-arrangement-options{grid-template-columns:1fr}
+}
