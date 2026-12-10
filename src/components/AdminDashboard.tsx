@@ -50,6 +50,8 @@ export default function AdminDashboard() {
   const [images, setImages] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("amount_desc");
+  const [deliveryFilter, setDeliveryFilter] = useState("all");
 
   const supabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 
@@ -131,7 +133,34 @@ export default function AdminDashboard() {
     { label: "Customer confirmed", count: giftPackages.filter(p => p.customer_confirmation_status === "confirmed").length },
     { label: "Review received", count: giftPackages.filter(p => ["received","published"].includes(p.review_status)).length },
   ];
-  const shownEnquiries = useMemo(() => filter === "all" ? enquiries : enquiries.filter(e => e.status === filter), [filter, enquiries]);
+  const shownEnquiries = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const daysUntil = (date: string | null) => {
+      if (!date) return null;
+      const delivery = new Date(date + "T00:00:00");
+      return Number.isNaN(delivery.getTime()) ? null : Math.round((delivery.getTime() - today.getTime()) / 86400000);
+    };
+    return enquiries
+      .filter(enquiry => filter === "all" || enquiry.status === filter)
+      .filter(enquiry => {
+        const days = daysUntil(enquiry.delivery_date);
+        if (deliveryFilter === "unscheduled") return days === null;
+        if (days === null) return deliveryFilter === "all";
+        if (deliveryFilter === "overdue") return days < 0;
+        if (deliveryFilter === "next7") return days >= 0 && days <= 7;
+        if (deliveryFilter === "next30") return days >= 0 && days <= 30;
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === "amount_asc") return Number(a.demo_payment_amount || 0) - Number(b.demo_payment_amount || 0);
+        if (sortBy === "delivery_asc") return (a.delivery_date || "9999-12-31").localeCompare(b.delivery_date || "9999-12-31");
+        if (sortBy === "delivery_desc") return (b.delivery_date || "").localeCompare(a.delivery_date || "");
+        if (sortBy === "created_asc") return a.created_at.localeCompare(b.created_at);
+        if (sortBy === "created_desc") return b.created_at.localeCompare(a.created_at);
+        return Number(b.demo_payment_amount || 0) - Number(a.demo_payment_amount || 0);
+      });
+  }, [filter, deliveryFilter, sortBy, enquiries]);
 
   async function updateOrderStage(enquiry: Enquiry, next: string) {
     if (!db) return;
@@ -433,9 +462,9 @@ export default function AdminDashboard() {
           </div>
         </section>
       </div>}
-      {tab === "enquiries" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Customer enquiries</h2><select className="enquiry-filter status-filter" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All statuses</option>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
+      {tab === "enquiries" && <div className="admin-panel"><div className="admin-panel-heading enquiry-tools"><h2>Customer enquiries</h2><div className="enquiry-tool-filters"><label><span>Status</span><select className="enquiry-filter status-filter" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All statuses</option>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></label><label><span>Delivery</span><select className="enquiry-filter" value={deliveryFilter} onChange={e => setDeliveryFilter(e.target.value)}><option value="all">All delivery dates</option><option value="overdue">Overdue</option><option value="next7">Due in 7 days</option><option value="next30">Due in 30 days</option><option value="unscheduled">No date set</option></select></label><label><span>Sort by</span><select className="enquiry-filter" value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="amount_desc">Indicative amount · highest first</option><option value="amount_asc">Indicative amount · lowest first</option><option value="delivery_asc">Delivery date · soonest first</option><option value="delivery_desc">Delivery date · latest first</option><option value="created_desc">Enquiry date · newest first</option><option value="created_asc">Enquiry date · oldest first</option></select></label></div></div>
         {loading ? <p>Loading enquiries…</p> : shownEnquiries.length ? <div className="admin-enquiries">{shownEnquiries.map(enquiry => <article className="admin-enquiry" key={enquiry.id}><div className="admin-enquiry-heading"><div><small>{new Date(enquiry.created_at).toLocaleString("en-IN")}</small><h3>{enquiry.customers?.full_name || "Customer enquiry"}</h3><p>{enquiry.customers?.whatsapp_number || enquiry.customers?.email || "No contact details provided"}</p><button type="button" className="quiet-action" onClick={()=>setSelectedEnquiry(enquiry)}>View full questionnaire ↗</button></div><select className={`enquiry-status-select status-${enquiry.status}`} value={enquiry.status} onChange={e => updateEnquiryStatus(enquiry, e.target.value)} aria-label={`Status for ${enquiry.customers?.full_name || "customer enquiry"}`}>{["new", "contacted", "in_progress", "completed", "cancelled"].map(s => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></div>
-          <div className="enquiry-facts"><span><b>Occasion</b>{enquiry.occasion || "Not specified"}</span><span><b>Delivery date</b>{enquiry.delivery_date || "Not specified"}</span><span><b>Demo payment</b>{demoPaymentLabel(enquiry.demo_payment_status)}</span><span><b>Indicative subtotal</b>{enquiry.demo_payment_amount == null ? "—" : money(enquiry.demo_payment_amount)}</span></div>
+          <div className="enquiry-facts"><span><b>Occasion</b>{enquiry.occasion || "Not specified"}</span><span><b>Delivery date</b>{enquiry.delivery_date || "Not specified"}{enquiry.delivery_date && <small className="delivery-countdown">{(() => { const days = Math.ceil((new Date(enquiry.delivery_date + "T00:00:00").getTime() - new Date(new Date().toDateString()).getTime()) / 86400000); return days < 0 ? `${Math.abs(days)} days overdue` : days === 0 ? "Due today" : `${days} days remaining`; })()}</small>}</span><span><b>Demo payment</b>{demoPaymentLabel(enquiry.demo_payment_status)}</span><span><b>Indicative subtotal</b>{enquiry.demo_payment_amount == null ? "—" : money(enquiry.demo_payment_amount)}</span></div>
           {enquiry.demo_payment_attempt_count > 0 && <p className="enquiry-detail">Demo attempts: {enquiry.demo_payment_attempt_count} · Last attempt: {enquiry.demo_payment_updated_at ? new Date(enquiry.demo_payment_updated_at).toLocaleString("en-IN") : "—"}</p>}
           <p className="enquiry-address">{enquiry.delivery_address || "No delivery address provided"} {enquiry.delivery_postcode || ""}</p>
           {enquiry.enquiry_items?.map((item, i) => <p className="enquiry-detail" key={i}>{item.quantity && item.quantity > 1 ? `${item.quantity} × ` : ""} {item.product_name_snapshot} {item.unit_price_snapshot !== null ? "· " + money(item.unit_price_snapshot) + " each" : ""}</p>)}
