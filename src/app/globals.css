@@ -468,3 +468,47 @@ input,textarea,select{accent-color:var(--taupe)}
 .recipient-hamper-assigned{font-weight:600;color:#62594b!important}
 @media(max-width:760px){.recipient-hamper-options{grid-template-columns:1fr}}
 @media(max-width:480px){.recipient-hamper-option{grid-template-columns:18px 70px minmax(0,1fr);gap:9px;padding:9px;min-height:100px}.recipient-hamper-option.selected{padding:8px}.recipient-hamper-thumbnail{width:62px;height:70px}.recipient-hamper-thumbnail:nth-child(n+2){width:27px;height:50px}.recipient-hamper-title b{font-size:17px}}
+
+
+/* Non-blocking shopping bag: the catalogue remains interactive behind it. */
+.cart-backdrop{background:transparent;pointer-events:none}
+.cart-drawer{pointer-events:auto}
+
+/* Wider, calmer add-on cards with smaller imagery. */
+#collection .custom-addon-catalogue>.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#collection .custom-addon-catalogue .product-card{display:grid;grid-template-columns:minmax(105px,.72fr) minmax(0,1fr);align-items:stretch;min-height:190px}
+#collection .custom-addon-catalogue .product-image{height:100%;min-height:155px;max-height:180px}
+#collection .custom-addon-catalogue .product-info{justify-content:center;padding:15px}
+#collection .custom-addon-catalogue .product-info h3{font-size:clamp(18px,1.7vw,23px)}
+#collection .custom-addon-catalogue .product-info p{min-height:0}
+#collection .custom-addon-catalogue .product-add-button{align-self:stretch;justify-content:center;margin-top:8px;padding:10px 9px;font-size:8px}
+@media(max-width:620px){#collection .custom-addon-catalogue>.product-grid{grid-template-columns:1fr}#collection .custom-addon-catalogue .product-card{grid-template-columns:112px minmax(0,1fr);min-height:160px}#collection .custom-addon-catalogue .product-image{min-height:145px;max-height:160px}}
+
+/* A branded, progressively filled presentation box for the custom hamper. */
+.brand-hamper-box{position:relative;width:min(100%,350px);height:176px;margin:4px auto 0;display:flex;align-items:flex-end;justify-content:center}
+.brand-hamper-lid{position:absolute;z-index:3;left:4%;right:4%;top:28px;height:30px;background:linear-gradient(110deg,#80694f,#b49b7a 48%,#80694f);transform:perspective(220px) rotateX(9deg);border:1px solid rgba(77,59,39,.2);box-shadow:0 5px 9px rgba(53,43,32,.13)}
+.brand-hamper-tissue{position:absolute;z-index:1;left:12%;right:12%;bottom:76px;height:64px;background:repeating-linear-gradient(115deg,rgba(255,255,255,.62) 0 2px,transparent 2px 10px),#e8ddcf;clip-path:polygon(0 25%,16% 0,35% 20%,53% 0,75% 18%,100% 0,100% 100%,0 100%)}
+.brand-hamper-fill{position:absolute;z-index:2;left:19%;right:19%;bottom:76px;height:70px;display:flex;align-items:flex-end;justify-content:center;gap:8px;overflow:hidden}
+.brand-hamper-item{display:block;width:18%;height:calc(24px + var(--item-index, 0)*0px);background:linear-gradient(145deg,#e9e1d5,#bba88f);border:1px solid rgba(91,72,51,.22);box-shadow:0 2px 5px rgba(53,43,32,.12);transform:skewY(-4deg)}
+.brand-hamper-item:nth-child(2){height:46px;background:linear-gradient(145deg,#6d536e,#392b49)}
+.brand-hamper-item:nth-child(3){height:56px;background:linear-gradient(145deg,#d6c5ad,#9c866b)}
+.brand-hamper-item:nth-child(4){height:38px;background:linear-gradient(145deg,#a6a08b,#6e725e)}
+.brand-hamper-front{position:absolute;z-index:4;left:7%;right:7%;bottom:0;height:84px;display:grid;place-items:center;background:linear-gradient(100deg,#8d7559,#b59b79 48%,#8c7356);clip-path:polygon(0 0,100% 0,93% 100%,7% 100%);box-shadow:0 9px 14px rgba(53,43,32,.15)}
+.brand-hamper-front:after{content:"";position:absolute;top:0;bottom:0;left:48%;width:18px;background:rgba(244,224,190,.72);transform:skew(-8deg)}
+.brand-hamper-front span{position:relative;z-index:1;color:#f5eadb;font:italic 39px var(--display);text-shadow:0 1px 2px rgba(0,0,0,.15)}
+.brand-hamper-caption{text-align:center;margin-top:8px;color:#766b5d;font-size:9px;letter-spacing:.13em;text-transform:uppercase}
+
+/* One stable brand tile keeps custom hamper allocation cards bounded. */
+.recipient-hamper-custom-icon{display:grid;place-items:center;background:linear-gradient(145deg,#e8dfd2,#c7b69f);color:#756047;font:italic 42px var(--display);border:1px solid rgba(85,77,65,.2)}
+.gift-arrangement-choice.unavailable{opacity:.42;cursor:not-allowed;background:#efede9}
+.gift-arrangement-choice.unavailable input{cursor:not-allowed}
+.gift-arrangement-choice.unavailable b{color:#81786d}
+
+/* Enquiry triage controls and delivery countdown. */
+.enquiry-tools{align-items:flex-end;flex-wrap:wrap}
+.enquiry-tool-filters{display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.enquiry-tool-filters label{display:flex;flex-direction:column;gap:5px}
+.enquiry-tool-filters label>span{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:#81786d}
+.enquiry-tool-filters select{min-width:145px;max-width:220px}
+.delivery-countdown{font-weight:600;color:#8a6240}
+@media(max-width:760px){.enquiry-tools{align-items:stretch}.enquiry-tool-filters{width:100%;display:grid;grid-template-columns:1fr 1fr}.enquiry-tool-filters label:last-child{grid-column:1/-1}.enquiry-tool-filters select{max-width:none;width:100%}}
