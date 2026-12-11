@@ -71,7 +71,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
         {item.description&&<p className="pdp-description">{item.description}</p>}
         <div className="pdp-price"><strong>₹{(discounted?item.salePrice!:item.price).toLocaleString("en-IN")}</strong>{discounted&&<div className="pdp-mrp">M.R.P.: <s>₹{item.price.toLocaleString("en-IN")}</s> <b>({percent}% off)</b></div>}</div>
         {item.contents.length>0&&<div className="pdp-contents"><h2>What's inside</h2><ul>{item.contents.map((content,index)=><li key={index}>{content}</li>)}</ul></div>}
-        <ProductDetailActions itemId={item.id} type={type as "product"|"addon"|"hamper"}/>
+        <ProductDetailActions itemId={item.id} type={type as "product"|"addon"|"hamper"} name={item.name} price={item.price} salePrice={item.salePrice}/>
         <div className="pdp-navigation"><Link className="pdp-back-button" href="/#collection">← Back to listing</Link>{nextItemHref ? <Link className="pdp-next-button" href={nextItemHref}>Next item <span>→</span></Link> : <span className="pdp-next-end">You’re viewing the last item</span>}</div>
         <p className="pdp-note">{type==="hamper"?"A ready-made hamper, thoughtfully assembled and ready to gift.":"Add this item to your hamper and personalise it for your recipient."}</p>
       </section>
