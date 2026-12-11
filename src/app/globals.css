@@ -928,3 +928,17 @@ input,textarea,select{accent-color:var(--taupe)}
 .homepage-hero .hero-product-sticker{gap:5px}
 .homepage-hero .hero-product-sticker .hero-countdown-value{font-size:11px;padding:7px 10px}
 @media(max-width:520px){.homepage-hero .hero-product-sticker .hero-countdown-value{font-size:9px;padding:6px 8px}}
+
+
+/* Catalogue sale pricing: live price first, then M.R.P. and automatic discount. */
+.product-price,.hero-product-price{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.2}
+.current-price{font-size:1.12em;font-weight:600;color:var(--ink,#211f1b)}
+.price-mrp{font-size:12px;font-weight:400;color:#77736c;line-height:1.35}
+.price-mrp s{color:#77736c}
+.price-mrp b{color:#a52b40;font-weight:700;margin-left:4px}
+.homepage-hero .hero-product-price{font-size:15px}
+.homepage-hero .hero-product-price .current-price{font-size:17px}
+.homepage-hero .hero-product-price .price-mrp{font-size:10px}
+.admin-sale-preview{color:#a52b40;font-weight:600}
+.admin-product-body p s{color:#8a847b;margin-left:6px}
+.admin-product-body p small{color:#a52b40;font-weight:600;margin-left:4px}
