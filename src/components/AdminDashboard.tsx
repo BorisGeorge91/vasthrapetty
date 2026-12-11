@@ -305,7 +305,7 @@ export default function AdminDashboard() {
     } finally { setSaving(false); }
   }
 
-  function openHeroDialog(target: { kind: "product" | "hamper"; id: string; name: string; is_hero: boolean; hero_badge_label: string | null; hero_badge_subtitle: string | null }) {
+  function openHeroDialog(target: { kind: "product" | "hamper"; id: string; name: string; is_hero: boolean; hero_badge_label: string | null; hero_badge_subtitle: string | null; hero_sort_order: number | null }) {
     setHeroDialog({ kind: target.kind, id: target.id, name: target.name, isHero: target.is_hero, badgeLabel: target.hero_badge_label, badgeSubtitle: target.hero_badge_subtitle, sortOrder: target.hero_sort_order || 0 });
     setIncludeHeroSticker(Boolean(target.hero_badge_label || target.hero_badge_subtitle));
     setHeroBadgeLabel(target.hero_badge_label || "");
