@@ -1033,3 +1033,29 @@ input,textarea,select{accent-color:var(--taupe)}
   min-width:0;
   overflow-wrap:anywhere;
 }
+
+
+/* Dedicated catalogue product detail pages. */
+.pdp-page{max-width:1280px;margin:0 auto;padding:30px clamp(20px,4vw,58px) 90px}
+.pdp-breadcrumb{display:flex;gap:10px;align-items:center;color:#81796e;font-size:9px;letter-spacing:.12em;text-transform:uppercase;margin:4px 0 26px}
+.pdp-breadcrumb a:hover{color:var(--ink)}
+.pdp-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:clamp(28px,5vw,72px);align-items:start}
+.pdp-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.pdp-image{position:relative;overflow:hidden;border:1px solid #a99d8b;border-radius:10px;background:#faf8f4;aspect-ratio:1/1.08}
+.pdp-image:first-child:nth-last-child(1){grid-column:1/-1;aspect-ratio:1/1}
+.pdp-image img{display:block;width:100%;height:100%;object-fit:cover}
+.pdp-placeholder{display:grid;place-items:center;color:var(--taupe);font:400 30px var(--display)}
+.pdp-details{position:sticky;top:32px;padding:24px 0;min-width:0}
+.pdp-details h1{font:400 clamp(38px,4.3vw,58px)/1.02 var(--display);color:var(--taupe);margin:14px 0 16px}
+.pdp-description{font-size:12px;line-height:1.95;color:#6b645b;white-space:pre-line;margin:0 0 24px}
+.pdp-price{margin:20px 0 26px;display:flex;flex-direction:column;gap:5px}
+.pdp-price>strong{font-size:25px;font-weight:600}
+.pdp-mrp{font-size:12px;color:#77736c}.pdp-mrp b{color:#a52b40;margin-left:5px}
+.pdp-contents{border-top:1px solid #c2b7a7;border-bottom:1px solid #c2b7a7;padding:18px 0;margin:24px 0}
+.pdp-contents h2{font:400 25px var(--display);color:var(--taupe);margin:0 0 10px}
+.pdp-contents ul{margin:0;padding-left:18px;color:#625b52;font-size:11px;line-height:2}
+.pdp-add-button{min-width:210px}
+.pdp-note{font-size:10px;color:#81796e;line-height:1.8;margin-top:15px;max-width:360px}
+#collection .product-image>a,#collection .hero-product-image{display:block;width:100%;height:100%}
+#collection .product-image>a img{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:760px){.pdp-page{padding:20px 16px 60px}.pdp-layout{grid-template-columns:1fr;gap:18px}.pdp-gallery{gap:8px}.pdp-details{position:static;padding:8px 0}.pdp-details h1{font-size:42px}}
