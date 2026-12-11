@@ -904,3 +904,19 @@ input,textarea,select{accent-color:var(--taupe)}
   border-top:1px solid rgba(105,91,72,.13);
   background:#faf8f4;
 }
+
+
+/* Make the hero-card outline clearly visible while keeping the luxury neutral palette. */
+.homepage-hero .hero-product-card{
+  border:1px solid #a99d8b !important;
+  outline:1px solid rgba(169,157,139,.28);
+  outline-offset:-1px;
+  box-shadow:0 2px 9px rgba(65,52,36,.10) !important;
+}
+.homepage-hero .hero-product-card:hover{
+  border-color:#786b59 !important;
+  box-shadow:0 5px 15px rgba(65,52,36,.14) !important;
+}
+.homepage-hero .hero-product-info{
+  border-top:1px solid #c2b7a7 !important;
+}
