@@ -692,3 +692,51 @@ input,textarea,select{accent-color:var(--taupe)}
 .hero-sticker-preview-badge{padding:7px 10px;background:#ad293e;color:#fff;border-radius:5px;font:600 11px/1.1 var(--body)}
 .hero-sticker-preview>b{padding:3px 5px;background:rgba(250,247,242,.94);color:#a52c40;font-size:10px}
 @media(max-width:520px){.hero-sticker-fields{grid-template-columns:1fr}.hero-sticker-preview{grid-column:auto}.homepage-hero .hero-product-sticker{left:7px;bottom:7px;max-width:calc(100% - 14px)}.homepage-hero .hero-product-sticker strong{font-size:9px;padding:6px 8px}.homepage-hero .hero-product-sticker small{font-size:8px}}
+
+
+/* Compact hero cards: roughly half the previous footprint, without stretching to fill the row. */
+.homepage-hero .hero-products-grid,
+.homepage-hero .hero-products-grid.hero-products-count-1,
+.homepage-hero .hero-products-grid.hero-products-count-2,
+.homepage-hero .hero-products-grid.hero-products-count-3,
+.homepage-hero .hero-products-grid.hero-products-count-4,
+.homepage-hero .hero-products-grid.hero-products-count-5,
+.homepage-hero .hero-products-grid.hero-products-count-6,
+.homepage-hero .hero-products-grid.hero-products-count-7,
+.homepage-hero .hero-products-grid.hero-products-count-8,
+.homepage-hero .hero-products-grid.hero-products-count-9,
+.homepage-hero .hero-products-grid.hero-products-count-10{
+  grid-template-columns:repeat(auto-fill,minmax(145px,190px));
+  justify-content:start;
+  align-content:start;
+  gap:12px;
+  max-width:100%;
+}
+.homepage-hero .hero-product-card{height:auto;min-height:0;display:flex;flex-direction:column}
+.homepage-hero .hero-product-image{width:100%;aspect-ratio:1/1.12;height:auto;min-height:0}
+.homepage-hero .hero-product-info{padding:10px 11px;gap:6px}
+.homepage-hero .hero-product-info h2{font-size:clamp(14px,1vw,17px);line-height:1.18}
+.homepage-hero .hero-product-info .eyebrow{font-size:7px}
+.homepage-hero .hero-product-price{font-size:10px}
+.homepage-hero .hero-product-add{font-size:8px;padding-top:7px}
+.homepage-hero .hero-products-count-1 .hero-product-card{display:flex;min-height:0;grid-template-columns:none}
+.homepage-hero .hero-products-count-1 .hero-product-image{height:auto;aspect-ratio:1/1.12}
+.homepage-hero .hero-products-count-1 .hero-product-info{justify-content:flex-start;padding:10px 11px;gap:6px}
+.homepage-hero .hero-products-count-1 .hero-product-info h2{font-size:15px}
+.homepage-hero .hero-products-count-1{max-width:190px}
+@media(max-width:760px){
+ .homepage-hero .hero-products-grid,
+ .homepage-hero .hero-products-grid.hero-products-count-1,
+ .homepage-hero .hero-products-grid.hero-products-count-2,
+ .homepage-hero .hero-products-grid.hero-products-count-3,
+ .homepage-hero .hero-products-grid.hero-products-count-4,
+ .homepage-hero .hero-products-grid.hero-products-count-5,
+ .homepage-hero .hero-products-grid.hero-products-count-6,
+ .homepage-hero .hero-products-grid.hero-products-count-7,
+ .homepage-hero .hero-products-grid.hero-products-count-8,
+ .homepage-hero .hero-products-grid.hero-products-count-9,
+ .homepage-hero .hero-products-grid.hero-products-count-10{
+   grid-template-columns:repeat(auto-fill,minmax(135px,1fr));
+ }
+ .homepage-hero .hero-products-count-1{max-width:190px}
+}
