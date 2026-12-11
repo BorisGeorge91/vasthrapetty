@@ -992,3 +992,44 @@ input,textarea,select{accent-color:var(--taupe)}
   #collection .custom-addon-catalogue .product-card{grid-template-columns:minmax(0, 112px) minmax(0,1fr) !important;min-height:160px}
   #collection .custom-addon-catalogue .product-card > .product-image{height:100%;min-height:0}
 }
+
+
+/* Apply the approved hero-card visual treatment consistently to every catalogue card. */
+#collection .product-grid .product-card{
+  border:1px solid #a99d8b !important;
+  outline:1px solid rgba(169,157,139,.28);
+  outline-offset:-1px;
+  border-radius:10px !important;
+  overflow:hidden !important;
+  background:#faf8f4 !important;
+  box-shadow:0 2px 9px rgba(65,52,36,.10) !important;
+  min-width:0;
+}
+#collection .product-grid .product-card:hover{
+  border-color:#786b59 !important;
+  box-shadow:0 5px 15px rgba(65,52,36,.14) !important;
+}
+#collection .product-grid .product-card > .product-image{
+  overflow:hidden !important;
+  border:0 !important;
+  border-radius:0 !important;
+  min-width:0;
+}
+#collection .product-grid .product-card > .product-image img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+#collection .product-grid .product-card > .product-info{
+  min-width:0;
+  background:#faf8f4 !important;
+  border-top:1px solid #c2b7a7 !important;
+  border-radius:0 0 9px 9px;
+  box-sizing:border-box;
+}
+#collection .product-grid .product-card > .product-info h3,
+#collection .product-grid .product-card > .product-info p{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
