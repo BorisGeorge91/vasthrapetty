@@ -631,3 +631,31 @@ input,textarea,select{accent-color:var(--taupe)}
  .homepage-hero .hero-products-count-1 .hero-product-card{grid-template-columns:1fr}
  .homepage-hero .hero-products-count-1 .hero-product-image{aspect-ratio:1/1;max-height:270px}
 }
+
+
+/* Frame the brand film in the same warm, considered visual language as the store. */
+.hero-film-panel{
+  padding:10px;
+  box-sizing:border-box;
+  border:1px solid rgba(105,91,72,.42);
+  background:#e9e1d5;
+  box-shadow:0 12px 30px rgba(66,53,37,.08),inset 0 0 0 1px rgba(255,255,255,.58);
+}
+.hero-film-panel:after{
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:10px;
+  border:1px solid rgba(248,244,236,.52);
+  pointer-events:none;
+}
+.hero-film-panel video{
+  inset:10px;
+  width:calc(100% - 20px);
+  height:calc(100% - 20px);
+}
+@media(max-width:760px){
+  .hero-film-panel{padding:8px}
+  .hero-film-panel:after{inset:8px}
+  .hero-film-panel video{inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
+}
