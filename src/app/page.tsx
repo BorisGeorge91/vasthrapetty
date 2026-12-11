@@ -61,7 +61,7 @@ export default async function HomePage() {
         });
         const { data: hamperData, error: hamperError } = await supabase
           .from("curated_hampers")
-          .select("id,name,description,price,currency,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
+          .select("id,slug,name,description,price,currency,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
           .eq("status", "published")
           .order("created_at", { ascending: false });
         if (!hamperError && hamperData) {
