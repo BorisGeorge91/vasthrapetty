@@ -1106,3 +1106,13 @@ input,textarea,select{accent-color:var(--taupe)}
 .pdp-cart-popover li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e7e0d7;font-size:10px}
 .pdp-cart-popover>a{display:inline-flex;margin-top:8px;color:#554d41;font-size:9px;letter-spacing:.12em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:700px){.pdp-site-header nav{gap:10px}.pdp-site-header nav>a{font-size:8px}.pdp-cart-nav{gap:5px;padding-left:8px}.pdp-cart-nav .cart-nav-label{font-size:8px}}
+
+
+/* PDP quantity stepper, matching the catalogue cart controls. */
+.pdp-quantity-control{display:inline-flex;align-items:center;min-height:48px;border:1px solid var(--taupe);background:var(--taupe);color:var(--ivory)}
+.pdp-quantity-control button{width:48px;height:48px;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer}
+.pdp-quantity-control button:disabled{opacity:.4;cursor:not-allowed}
+.pdp-quantity-control span{min-width:42px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.pdp-quantity-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:10px;color:#81796e}
+.pdp-quantity-summary strong{color:#554d41;font-weight:600}
+.pdp-quantity-summary b{margin-left:auto;color:#211f1b;font-size:12px;font-weight:600}
