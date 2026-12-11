@@ -60,8 +60,8 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
   if(!item) notFound();
   const discounted=item.salePrice!=null&&item.salePrice>0&&item.salePrice<item.price;
   const percent=discounted?Math.round((1-item.salePrice!/item.price)*100):0;
-  return <><header className="site-header pdp-site-header"><Link className="brand" href="/" aria-label="Vasthrapetty home"><img className="brand-logo" src="/images/vasthrapetty-emblem.png" alt="" /><span className="brand-wordmark">VASTHRAPETTY</span></Link><nav><Link href="/#collection">Back to collection</Link><PdpCartButton/><Link href="/admin">Admin ↗</Link></nav></header><main className="pdp-page">
-    <div className="pdp-breadcrumb"><Link href="/#collection">The collection</Link><span>/</span><span>{item.category}</span></div>
+  return <><header className="site-header pdp-site-header"><Link className="brand" href="/" aria-label="Vasthrapetty home"><img className="brand-logo" src="/images/vasthrapetty-emblem.png" alt="" /><span className="brand-wordmark">VASTHRAPETTY</span></Link><nav><Link href={`/?catalogue=${type === "hamper" ? "curated" : "custom"}#collection`}>Back to collection</Link><PdpCartButton/><Link href="/admin">Admin ↗</Link></nav></header><main className="pdp-page">
+    <div className="pdp-breadcrumb"><Link href={`/?catalogue=${type === "hamper" ? "curated" : "custom"}#collection`}>The collection</Link><span>/</span><span>{item.category}</span></div>
     <div className="pdp-layout">
       <div className="pdp-gallery">
         {item.images.length?item.images.map((src,index)=><div className="pdp-image" key={src}><Image src={src} alt={item!.name+" · image "+(index+1)} width={1100} height={1100} unoptimized priority={index===0}/></div>):<div className="pdp-image pdp-placeholder">{item.name}</div>}
@@ -73,7 +73,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
         <div className="pdp-price"><strong>₹{(discounted?item.salePrice!:item.price).toLocaleString("en-IN")}</strong>{discounted&&<div className="pdp-mrp">M.R.P.: <s>₹{item.price.toLocaleString("en-IN")}</s> <b>({percent}% off)</b></div>}</div>
         {item.contents.length>0&&<div className="pdp-contents"><h2>What's inside</h2><ul>{item.contents.map((content,index)=><li key={index}>{content}</li>)}</ul></div>}
         <ProductDetailActions itemId={item.id} type={type as "product"|"addon"|"hamper"} name={item.name} price={item.price} salePrice={item.salePrice}/>
-        <div className="pdp-navigation"><Link className="pdp-back-button" href="/#collection">← Back to listing</Link>{nextItemHref ? <Link className="pdp-next-button" href={nextItemHref}>Next item <span>→</span></Link> : <span className="pdp-next-end">You’re viewing the last item</span>}</div>
+        <div className="pdp-navigation"><Link className="pdp-back-button" href={`/?catalogue=${type === "hamper" ? "curated" : "custom"}#collection`}>← Back to listing</Link>{nextItemHref ? <Link className="pdp-next-button" href={nextItemHref}>Next item <span>→</span></Link> : <span className="pdp-next-end">You’re viewing the last item</span>}</div>
         <p className="pdp-note">{type==="hamper"?"A ready-made hamper, thoughtfully assembled and ready to gift.":"Add this item to your hamper and personalise it for your recipient."}</p>
       </section>
     </div>
