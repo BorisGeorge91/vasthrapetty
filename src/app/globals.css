@@ -1148,3 +1148,11 @@ input,textarea,select{accent-color:var(--taupe)}
 .homepage-hero:before,.homepage-hero:after{content:none !important;display:none !important}
 .homepage-hero>*{position:relative;z-index:1}
 @media(max-width:760px){.homepage-hero{background-position:center center !important}}
+
+
+/* Hero card actions use the same add/quantity interaction as the catalogue. */
+.homepage-hero .hero-product-add{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding:8px 10px;font-size:10px;line-height:1.2}
+.homepage-hero .hero-product-add span{font-size:14px}
+.homepage-hero .hero-product-quantity{width:100%;min-height:32px;margin-top:auto;border-radius:3px}
+.homepage-hero .hero-product-quantity button{width:34px;height:30px;font-size:16px}
+.homepage-hero .hero-product-quantity span{flex:1;font-size:11px}
