@@ -28,6 +28,7 @@ export default async function HomePage() {
     categoryName: string | null;
     imageUrl: string | null;
     catalogueType: "product" | "addon";
+    isHero: boolean;
   }[] = [];
   let curatedHampers: { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] }[] = [];
 
