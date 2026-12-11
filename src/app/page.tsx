@@ -18,6 +18,7 @@ type ProductRow = {
 };
 type CuratedHamperRow = {
   id: string; name: string; description: string | null; price: number; currency: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null;
+  hero_countdown_at: string | null;
   curated_hamper_images: { storage_path: string; display_order: number }[];
   curated_hamper_components: { component_type: "product" | "addon"; quantity: number; products: { name: string } | null }[];
 };
@@ -37,7 +38,7 @@ export default async function HomePage() {
     heroBadgeLabel: string | null;
     heroBadgeSubtitle: string | null; heroCountdownAt: string | null;
   }[] = [];
-  let curatedHampers: { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[]; isHero: boolean; heroSortOrder: number; heroBadgeLabel: string | null; heroBadgeSubtitle: string | null }[] = [];
+  let curatedHampers: { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[]; isHero: boolean; heroSortOrder: number; heroBadgeLabel: string | null; heroBadgeSubtitle: string | null; heroCountdownAt: string | null }[] = [];
 
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
     try {
