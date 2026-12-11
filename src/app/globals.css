@@ -882,3 +882,25 @@ input,textarea,select{accent-color:var(--taupe)}
 @media(max-width:760px){
  .homepage-hero .hero-product-card{transform:scale(.85);width:117.647%;margin-bottom:-15%}
 }
+
+
+/* Elegant minimal outlines for featured product cards. */
+.homepage-hero .hero-product-card{
+  border:1px solid rgba(105,91,72,.22);
+  border-radius:10px;
+  overflow:hidden;
+  background:#faf8f4;
+  box-shadow:0 2px 8px rgba(61,51,39,.035);
+}
+.homepage-hero .hero-product-card:hover{
+  border-color:rgba(105,91,72,.38);
+  box-shadow:0 5px 14px rgba(61,51,39,.065);
+}
+.homepage-hero .hero-product-image{
+  border:0;
+  border-radius:0;
+}
+.homepage-hero .hero-product-info{
+  border-top:1px solid rgba(105,91,72,.13);
+  background:#faf8f4;
+}
