@@ -273,10 +273,10 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
       } catch { localStorage.removeItem("vasthrapetty-cart"); }
     };
     window.addEventListener("pageshow", refreshCart);
-    window.addEventListener("vasthtrapetty-cart-updated", refreshCart);
+    window.addEventListener("vasthrapetty-cart-updated", refreshCart);
     return () => {
       window.removeEventListener("pageshow", refreshCart);
-      window.removeEventListener("vasthtrapetty-cart-updated", refreshCart);
+      window.removeEventListener("vasthrapetty-cart-updated", refreshCart);
     };
   }, []);
   useEffect(() => {
