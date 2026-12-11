@@ -1069,3 +1069,15 @@ input,textarea,select{accent-color:var(--taupe)}
 .pdp-next-button:hover{background:var(--ink);border-color:var(--ink)}
 .pdp-next-end{font-size:10px;color:#81796e;text-align:right}
 @media(max-width:480px){.pdp-navigation{align-items:stretch}.pdp-back-button,.pdp-next-button{flex:1;padding:11px 9px;font-size:8px}}
+
+
+/* PDP in-place shopping bag confirmation */
+.pdp-shopping-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.pdp-added-panel{width:min(100%,430px);border:1px solid #b9ad9d;border-radius:8px;background:#faf8f4;padding:15px 17px;box-shadow:0 3px 12px rgba(65,52,36,.08)}
+.pdp-added-heading{display:flex;align-items:flex-start;gap:10px;padding-bottom:12px;border-bottom:1px solid #ded6cc}
+.pdp-added-check{display:grid;place-items:center;flex:0 0 22px;height:22px;border-radius:50%;background:#554d41;color:#fff;font-size:12px}
+.pdp-added-heading strong{display:block;font-size:11px;line-height:1.6;color:#554d41}
+.pdp-added-heading small{display:block;margin-top:3px;font-size:9px;color:#81796e;letter-spacing:.05em}
+.pdp-added-item,.pdp-added-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:11px;font-size:10px;color:#625b52}
+.pdp-added-item strong,.pdp-added-footer b{color:#211f1b;font-weight:600}
+.pdp-added-footer{padding-top:8px;color:#81796e}
