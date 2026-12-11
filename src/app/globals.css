@@ -921,4 +921,10 @@ input,textarea,select{accent-color:var(--taupe)}
   border-top:1px solid #c2b7a7 !important;
 }
 
-.hero-product-countdown{position:absolute;left:9px;bottom:9px;z-index:3;display:flex;flex-direction:column;gap:3px;padding:7px 9px;background:rgba(31,27,23,.88);color:#fff;border:1px solid rgba(255,255,255,.42);font-family:var(--body);font-variant-numeric:tabular-nums;pointer-events:none}.hero-product-countdown small{font-size:7px;letter-spacing:.14em;line-height:1.2}.hero-product-countdown strong{font-size:11px;letter-spacing:.08em;font-weight:600;white-space:nowrap}.hero-countdown-field{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.hero-countdown-field input{width:100%;padding:12px;border:1px solid var(--line);background:var(--ivory);font-size:11px}
+.homepage-hero .hero-product-sticker .hero-countdown-value{display:inline-block;padding:7px 10px;background:#ad293e;color:#fff;border-radius:5px;font:600 11px/1.1 var(--body);letter-spacing:.01em;white-space:nowrap;box-shadow:0 2px 7px rgba(61,20,28,.14)}.hero-countdown-field{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.hero-countdown-field input{width:100%;padding:12px;border:1px solid var(--line);background:var(--ivory);font-size:11px}
+
+
+/* Countdown uses the same compact sticker stack, position and typography as promo labels. */
+.homepage-hero .hero-product-sticker{gap:5px}
+.homepage-hero .hero-product-sticker .hero-countdown-value{font-size:11px;padding:7px 10px}
+@media(max-width:520px){.homepage-hero .hero-product-sticker .hero-countdown-value{font-size:9px;padding:6px 8px}}
