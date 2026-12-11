@@ -480,12 +480,16 @@ export default function Storefront({ products, addons = [], curatedHampers = [],
       <a className="brand" href="#" aria-label="Vasthrapetty home"><img className="brand-logo" src="/images/vasthrapetty-emblem.png" alt="" /><span className="brand-wordmark">VASTHRAPETTY</span></a>
       <nav><a href="#collection">The collection</a><a href="#enquire">Curate a hamper</a><button type="button" className="cart-nav" onClick={()=>setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`}><span className="cart-nav-icon-wrap"><svg className="cart-nav-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 5h4l3.2 16.2a2 2 0 0 0 2 1.6h13.5a2 2 0 0 0 1.9-1.4L31 10H9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/><circle cx="13" cy="27" r="2" fill="currentColor"/><circle cx="25" cy="27" r="2" fill="currentColor"/></svg><span className="cart-nav-count">{cartCount}</span></span><span className="cart-nav-label">Cart</span></button><a className="nav-admin" href="/admin">Admin ↗</a></nav>
     </header>
-    <section className="hero-showcase" aria-labelledby="hero-showcase-title">
-      <div className="hero-showcase-heading"><div><div className="eyebrow">Modern heritage · Quiet luxury · Timeless form</div><h1 id="hero-showcase-title">Thoughtful gifts,<br/><em>chosen with care.</em></h1><p>Discover the pieces and limited offers worth remembering.</p></div><a className="button button-outline" href="#collection">Explore the collection ↗</a></div>
-      <div className="hero-showcase-grid">
-        {products.filter(item=>item.isHero).slice(0,4).map(product=><article className="hero-product-card" key={product.id}>
-          <a className="hero-product-image" href={`/products/${product.slug || product.id}`} aria-label={`View details for ${product.name}`}>
-            {product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={900} height={1000} unoptimized/>:<span>{product.name}</span>}
+    <section className="hero">
+      <div className="hero-copy"><div className="eyebrow">Modern heritage · Quiet luxury · Timeless form</div><h1>Elegance in<br/><em>every detail.</em></h1><p>Thoughtfully curated hampers for moments worth remembering. Personal, considered gifts, brought together with care.</p></div>
+      <div className="hero-art hero-video"><video className="hero-video-media" autoPlay muted loop playsInline preload="metadata" aria-label="Vasthrapetty collection film"><source src="/videos/vasthrapetty-hero.mp4" type="video/mp4"/>Your browser does not support HTML5 video.</video></div>
+    </section>
+    <section className="featured-products" id="featured-products" aria-labelledby="featured-products-title">
+      <div className="featured-products-heading"><div><div className="eyebrow">The Vasthrapetty edit</div><h2 id="featured-products-title">Featured pieces</h2><p>A considered selection of gifts and limited offers.</p></div><a className="button button-outline" href="#collection">Explore the collection ↗</a></div>
+      <div className="featured-products-grid">
+        {products.filter(item=>item.isHero).slice(0,10).map(product=><article className="featured-product-card" key={product.id}>
+          <a className="featured-product-image" href={`/products/${product.slug || product.id}`} aria-label={`View details for ${product.name}`}>
+            {product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={600} height={600} unoptimized/>:<span>{product.name}</span>}
             {product.heroBadge
               ? <span className="hero-product-badge">{product.heroBadge}</span>
               : product.compareAtPrice && product.compareAtPrice>product.price
@@ -494,9 +498,9 @@ export default function Storefront({ products, addons = [], curatedHampers = [],
             {product.isOutOfStock && <span className="hero-product-badge hero-product-badge-muted">Out of stock</span>}
             {product.offerEndsAt && new Date(product.offerEndsAt).getTime()>Date.now() && <OfferCountdown endsAt={product.offerEndsAt}/>}
           </a>
-          <div className="hero-product-meta"><div><b>₹{Number(product.price).toLocaleString("en-IN")}</b>{product.compareAtPrice && product.compareAtPrice>product.price && <del>₹{Number(product.compareAtPrice).toLocaleString("en-IN")}</del>}</div><button type="button" className="button product-add-button" disabled={product.isOutOfStock} onClick={()=>addToCart(product.id)}>{product.isOutOfStock?"Unavailable":"Add to cart ＋"}</button></div>
+          <div className="featured-product-meta"><a href={`/products/${product.slug || product.id}`}><strong>{product.name}</strong></a><div><b>₹{Number(product.price).toLocaleString("en-IN")}</b>{product.compareAtPrice && product.compareAtPrice>product.price && <del>₹{Number(product.compareAtPrice).toLocaleString("en-IN")}</del>}</div><button type="button" className="button product-add-button" disabled={product.isOutOfStock} onClick={()=>addToCart(product.id)}>{product.isOutOfStock?"Unavailable":"Add to cart ＋"}</button></div>
         </article>)}
-        {!products.some(item=>item.isHero) && <div className="hero-showcase-empty">Our featured collection is being prepared. Explore the collection below.</div>}
+        {!products.some(item=>item.isHero) && <div className="featured-products-empty">Our featured collection is being prepared. Explore the collection below.</div>}
       </div>
     </section>
     {testimonials.length>0 && <section className="testimonial-ribbon" aria-label="Customer testimonials"><div className="eyebrow">Kind words from our customers</div><div className="testimonial-track">{testimonials.map(item=><article className="testimonial-item" key={item.id}>{item.imageUrl?<Image src={item.imageUrl} alt="" width={48} height={48} unoptimized/>:null}<div><p>“{item.quote}”</p><strong>{item.customerName}</strong></div></article>)}</div></section>}
