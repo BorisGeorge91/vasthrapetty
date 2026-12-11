@@ -149,6 +149,14 @@ function HeroCountdown({ target }: { target: string }) {
 export default function Storefront({ heroProducts = [], products, addons = [], curatedHampers = [] }: { heroProducts?: Product[]; products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
   const [step,setStep] = useState(0);
   const [catalogueChoice,setCatalogueChoice] = useState<"curated"|"custom"|null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedView = params.get("catalogue");
+    if (requestedView === "curated" || requestedView === "custom") {
+      setCatalogueChoice(requestedView);
+      window.history.replaceState({}, "", "/#collection");
+    }
+  }, []);
   const [form,setForm] = useState<EnquiryData>(blank);
   const [suggestions,setSuggestions] = useState<AddressSuggestion[]>([]);
   const [submitting,setSubmitting] = useState(false);
