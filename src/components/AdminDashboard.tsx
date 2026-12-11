@@ -325,9 +325,10 @@ export default function AdminDashboard() {
       hero_badge_label: !remove && includeHeroSticker ? heroBadgeLabel.trim() || null : null,
       hero_badge_subtitle: !remove && includeHeroSticker ? heroBadgeSubtitle.trim() || null : null,
     };
-    const table = heroDialog.kind === "product" ? "products" : "curated_hampers";
-    const { error } = await db.from(table).update(payload).eq("id", heroDialog.id);
-    if (error) { setError(error.message); setSavingHero(false); return; }
+    const result = heroDialog.kind === "product"
+      ? await db.from("products").update(payload).eq("id", heroDialog.id)
+      : await db.from("curated_hampers").update(payload).eq("id", heroDialog.id);
+    if (result.error) { setError(result.error.message); setSavingHero(false); return; }
     if (heroDialog.kind === "product") {
       setProducts(current => current.map(item => item.id === heroDialog.id ? { ...item, ...payload } : item));
     } else {
