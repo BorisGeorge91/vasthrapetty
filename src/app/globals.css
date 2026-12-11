@@ -1081,3 +1081,13 @@ input,textarea,select{accent-color:var(--taupe)}
 .pdp-added-item,.pdp-added-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:11px;font-size:10px;color:#625b52}
 .pdp-added-item strong,.pdp-added-footer b{color:#211f1b;font-weight:600}
 .pdp-added-footer{padding-top:8px;color:#81796e}
+
+
+/* Keep the shopping bag accessible throughout catalogue and PDP scrolling. */
+.site-header{
+  position:sticky;
+  top:0;
+  z-index:100;
+  box-shadow:0 2px 10px rgba(65,52,36,.045);
+}
+.site-header .cart-nav{flex-shrink:0}
