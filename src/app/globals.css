@@ -1059,3 +1059,13 @@ input,textarea,select{accent-color:var(--taupe)}
 #collection .product-image>a,#collection .hero-product-image{display:block;width:100%;height:100%}
 #collection .product-image>a img{display:block;width:100%;height:100%;object-fit:cover}
 @media(max-width:760px){.pdp-page{padding:20px 16px 60px}.pdp-layout{grid-template-columns:1fr;gap:18px}.pdp-gallery{gap:8px}.pdp-details{position:static;padding:8px 0}.pdp-details h1{font-size:42px}}
+
+
+/* PDP browsing controls */
+.pdp-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:18px;border-top:1px solid #c2b7a7}
+.pdp-back-button,.pdp-next-button{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:12px 16px;border:1px solid #a99d8b;border-radius:4px;color:var(--taupe);font-size:9px;letter-spacing:.13em;text-transform:uppercase;transition:background .2s,color .2s,border-color .2s}
+.pdp-next-button{background:var(--taupe);border-color:var(--taupe);color:var(--ivory)}
+.pdp-back-button:hover{background:#eee8df;border-color:#786b59}
+.pdp-next-button:hover{background:var(--ink);border-color:var(--ink)}
+.pdp-next-end{font-size:10px;color:#81796e;text-align:right}
+@media(max-width:480px){.pdp-navigation{align-items:stretch}.pdp-back-button,.pdp-next-button{flex:1;padding:11px 9px;font-size:8px}}
