@@ -50,7 +50,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
   if(!item) notFound();
   const discounted=item.salePrice!=null&&item.salePrice>0&&item.salePrice<item.price;
   const percent=discounted?Math.round((1-item.salePrice!/item.price)*100):0;
-  return <main className="pdp-page">
+  return <><header className="site-header pdp-site-header"><Link className="brand" href="/" aria-label="Vasthrapetty home"><img className="brand-logo" src="/images/vasthrapetty-emblem.png" alt="" /><span className="brand-wordmark">VASTHRAPETTY</span></Link><nav><Link href="/#collection">Back to collection</Link><Link href="/admin">Admin ↗</Link></nav></header><main className="pdp-page">
     <div className="pdp-breadcrumb"><Link href="/#collection">The collection</Link><span>/</span><span>{item.category}</span></div>
     <div className="pdp-layout">
       <div className="pdp-gallery">
@@ -66,5 +66,5 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
         <p className="pdp-note">{type==="hamper"?"A ready-made hamper, thoughtfully assembled and ready to gift.":"Add this item to your hamper and personalise it for your recipient."}</p>
       </section>
     </div>
-  </main>;
+  </main></>;
 }
