@@ -252,7 +252,7 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
 
   // Keep the cart's completed hampers as independent, assignable units.
   useEffect(() => {
-    if (step !== 1) return;
+    if (step !== 0) return;
     setGiftPackages(current => {
       const existing = new Map(current.map(pkg => [pkg.sourceHamperId, pkg]));
       return hamperPackageSeeds.map(seed => existing.get(seed.sourceHamperId) || seed);
