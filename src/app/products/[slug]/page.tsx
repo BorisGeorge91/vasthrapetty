@@ -12,14 +12,15 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const result = extended.error
     ? await supabase.from("products").select("id,name,slug,description,price,currency,catalogue_type,product_images(storage_path,alt_text,display_order),categories(name)").eq("slug", slug).eq("status", "published").maybeSingle()
     : extended;
-  const product = result.data;
+  type ProductDetail = { id: string; name: string; slug: string; description: string | null; price: number; currency: string; catalogue_type: string | null; product_images: { storage_path: string; alt_text: string | null; display_order: number }[]; categories: { name: string } | { name: string }[] | null; is_out_of_stock?: boolean; hero_badge?: string | null; offer_ends_at?: string | null; compare_at_price?: number | null };
+  const product = result.data as ProductDetail | null;
   if (result.error || !product) notFound();
   const images = [...(product.product_images || [])].sort((a,b)=>a.display_order-b.display_order);
   const imageUrl = images[0] ? supabase.storage.from("product-images").getPublicUrl(images[0].storage_path).data.publicUrl : null;
-  const badge = "hero_badge" in product ? product.hero_badge : null;
-  const compareAt = "compare_at_price" in product ? product.compare_at_price : null;
-  const offerEnds = "offer_ends_at" in product ? product.offer_ends_at : null;
-  const outOfStock = "is_out_of_stock" in product ? product.is_out_of_stock : false;
+  const badge = product.hero_badge ?? null;
+  const compareAt = product.compare_at_price ?? null;
+  const offerEnds = product.offer_ends_at ?? null;
+  const outOfStock = product.is_out_of_stock ?? false;
   return <main className="detail-page">
     <header className="detail-header"><Link href="/" className="brand"><img className="brand-logo" src="/images/vasthrapetty-emblem.png" alt=""/> <span className="brand-wordmark">VASTHRAPETTY</span></Link><Link href="/#collection" className="text-link">← Back to collection</Link></header>
     <section className="detail-layout">
