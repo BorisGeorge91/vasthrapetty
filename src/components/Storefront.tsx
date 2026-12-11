@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 type Product = {
   id: string;
@@ -261,6 +262,31 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
   useEffect(() => {
     if (cartReady) localStorage.setItem("vasthrapetty-cart", JSON.stringify(cart));
   }, [cart,cartReady]);
+  useEffect(() => {
+    if (!cartReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const addToHamperId = params.get("addToHamper");
+    const addToCartId = params.get("addToCart");
+    if (addToHamperId) {
+      setHamperDraft(current => {
+        const existing = current.find(line => line.productId === addToHamperId);
+        return existing
+          ? current.map(line => line.productId === addToHamperId ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line)
+          : [...current, { productId: addToHamperId, quantity: 1 }];
+      });
+      window.history.replaceState({}, "", "/#collection");
+      document.getElementById("collection")?.scrollIntoView({behavior:"smooth"});
+    } else if (addToCartId) {
+      setCart(current => {
+        if (addToCartId.startsWith("curated-hamper:")) return [...current, { productId: addToCartId, quantity: 1, hamperId: crypto.randomUUID() }];
+        const existing = current.find(line => line.productId === addToCartId);
+        return existing ? current.map(line => line.productId === addToCartId ? { ...line, quantity: Math.min(20,line.quantity+1) } : line) : [...current,{productId:addToCartId,quantity:1}];
+      });
+      setCartOpen(true);
+      window.history.replaceState({}, "", "/");
+    }
+  }, [cartReady]);
+
 
   // Keep the cart's completed hampers as independent, assignable units.
   useEffect(() => {
@@ -486,7 +512,7 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
     {heroProducts.length > 0 && <section className="homepage-hero" aria-label="Featured products and brand film">
       <div className="hero-products-section">
         <div className={`hero-products-grid hero-products-count-${Math.min(heroProducts.length, 10)}`}>{heroProducts.map(product => <article className="hero-product-card" key={product.id}>
-          <button type="button" className="hero-product-image" onClick={() => addToCart(product.id)} aria-label={`Add ${product.name} to your bag`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}{(product.heroBadgeLabel || product.heroBadgeSubtitle || product.heroCountdownAt) ? <span className="hero-product-sticker">{product.heroBadgeLabel ? <strong>{product.heroBadgeLabel}</strong> : null}{product.heroBadgeSubtitle ? <small>{product.heroBadgeSubtitle}</small> : null}{product.heroCountdownAt ? <HeroCountdown target={product.heroCountdownAt}/> : null}</span> : null}</button>
+          <Link href={product.isCuratedHamper ? `/item/hamper/${product.id.replace("curated-hamper:","")}` : `/item/${product.catalogueType || "product"}/${product.id}`} className="hero-product-image" aria-label={`View ${product.name}`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}{(product.heroBadgeLabel || product.heroBadgeSubtitle || product.heroCountdownAt) ? <span className="hero-product-sticker">{product.heroBadgeLabel ? <strong>{product.heroBadgeLabel}</strong> : null}{product.heroBadgeSubtitle ? <small>{product.heroBadgeSubtitle}</small> : null}{product.heroCountdownAt ? <HeroCountdown target={product.heroCountdownAt}/> : null}</span> : null}</Link>
           <div className="hero-product-info"><div className="eyebrow">{product.categoryName || "Featured selection"}</div><h2>{product.name}</h2><PriceDisplay price={Number(product.price)} salePrice={product.salePrice} className="hero-product-price"/><button type="button" className="hero-product-add" onClick={() => addToCart(product.id)}>Add to bag <span>＋</span></button></div>
         </article>)}</div>
       </div>
@@ -508,19 +534,19 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
         </div>
         {catalogueChoice === "curated" ? <>
           <h3>Curated hampers</h3>
-          {curatedHampers.length ? <div className="product-grid">{curatedHampers.map(hamper=><article className="product-card" key={hamper.id}><div className="product-image">{hamper.imageUrl?<Image src={hamper.imageUrl} alt={hamper.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{hamper.name}</div>}</div><div className="product-info"><div className="eyebrow">Ready-made hamper</div><h3>{hamper.name}</h3><p>{hamper.description}</p>{hamper.contents.length>0&&<p>{hamper.contents.join(" · ")}</p>}<PriceDisplay price={Number(hamper.price)} salePrice={hamper.salePrice}/><button type="button" className="button product-add-button" onClick={()=>addToCart("curated-hamper:"+hamper.id)}>{cart.filter(line=>line.productId==="curated-hamper:"+hamper.id).reduce((sum,line)=>sum+line.quantity,0)>0 ? <><span className="hamper-add-label">Added to cart</span><span className="hamper-add-count">{cart.filter(line=>line.productId==="curated-hamper:"+hamper.id).reduce((sum,line)=>sum+line.quantity,0)}</span><span>＋</span></> : <>Add to cart <span>＋</span></>}</button></div></article>)}</div> : <div className="empty-catalogue">Our curated collection is being thoughtfully prepared. Please check back soon or create your own hamper.</div>}
+          {curatedHampers.length ? <div className="product-grid">{curatedHampers.map(hamper=><article className="product-card" key={hamper.id}><div className="product-image"><Link href={`/item/hamper/${hamper.id}`} aria-label={`View ${hamper.name}`}>{hamper.imageUrl?<Image src={hamper.imageUrl} alt={hamper.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{hamper.name}</div>}</Link></div><div className="product-info"><div className="eyebrow">Ready-made hamper</div><h3>{hamper.name}</h3><p>{hamper.description}</p>{hamper.contents.length>0&&<p>{hamper.contents.join(" · ")}</p>}<PriceDisplay price={Number(hamper.price)} salePrice={hamper.salePrice}/><button type="button" className="button product-add-button" onClick={()=>addToCart("curated-hamper:"+hamper.id)}>{cart.filter(line=>line.productId==="curated-hamper:"+hamper.id).reduce((sum,line)=>sum+line.quantity,0)>0 ? <><span className="hamper-add-label">Added to cart</span><span className="hamper-add-count">{cart.filter(line=>line.productId==="curated-hamper:"+hamper.id).reduce((sum,line)=>sum+line.quantity,0)}</span><span>＋</span></> : <>Add to cart <span>＋</span></>}</button></div></article>)}</div> : <div className="empty-catalogue">Our curated collection is being thoughtfully prepared. Please check back soon or create your own hamper.</div>}
         </> : <>
           <div className="custom-builder-layout"><div className="custom-builder-products">
           <h3>Choose your products</h3>
           <p className="catalogue-intro">Choose the products and add-ons for your hamper. Your hamper preview updates as you add each item.</p>
           {products.length ? <div className="product-grid">{products.map(product=><article className="product-card" key={product.id}>
-            <div className="product-image">{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{product.name}</div>}</div>
+            <div className="product-image"><Link href={`/item/product/${product.id}`} aria-label={`View ${product.name}`}>{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{product.name}</div>}</Link></div>
             <div className="product-info"><div className="eyebrow">{product.categoryName||"The collection"}</div><h3>{product.name}</h3><p>{product.description}</p><PriceDisplay price={Number(product.price)} salePrice={product.salePrice}/><button type="button" className="button product-add-button" onClick={()=>addToHamperDraft(product.id)}>{hamperDraft.find(line=>line.productId===product.id)?.quantity ? <><span className="hamper-add-label">Added to hamper</span><span className="hamper-add-count">{hamperDraft.find(line=>line.productId===product.id)?.quantity}</span><span>＋</span></> : <>Add to hamper <span>＋</span></>}</button></div>
           </article>)}</div> : <div className="empty-catalogue">Our collection is being thoughtfully prepared. Please enquire to begin a bespoke hamper.</div>}
           {addons.length>0 && <div className="custom-addon-catalogue">
             <div className="eyebrow">The finishing touches</div><h3>Add-ons</h3><p className="catalogue-intro">Discover the little extras that make a gift more personal. You can choose add-ons for each recipient when you personalise your hamper.</p>
             <div className="product-grid">{addons.map(item=><article className="product-card" key={item.id}>
-              <div className="product-image">{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</div>
+              <div className="product-image"><Link href={`/item/addon/${item.id}`} aria-label={`View ${item.name}`}>{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</Link></div>
               <div className="product-info"><div className="eyebrow">Optional add-on</div><h3>{item.name}</h3><p>{item.description}</p><PriceDisplay price={Number(item.price)} salePrice={item.salePrice}/><button type="button" className="button product-add-button" onClick={()=>addToHamperDraft(item.id)}>{hamperDraft.find(line=>line.productId===item.id)?.quantity ? <><span className="hamper-add-label">Added to hamper</span><span className="hamper-add-count">{hamperDraft.find(line=>line.productId===item.id)?.quantity}</span><span>＋</span></> : <>Add to hamper <span>＋</span></>}</button></div>
             </article>)}</div>
           </div>}
