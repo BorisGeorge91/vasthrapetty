@@ -7,8 +7,8 @@ import type { User } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string; slug: string };
-type CuratedHamperAdmin = { id: string; name: string; description: string | null; price: number | string; status: string; is_hero: boolean; hero_badge_label: string | null; hero_badge_subtitle: string | null; curated_hamper_images?: { storage_path: string; display_order: number }[]; curated_hamper_components?: { component_type: "product" | "addon"; product_id: string; quantity: number }[] };
-type Product = { id: string; name: string; description: string | null; price: number | string; status: string; is_hero: boolean; hero_badge_label: string | null; hero_badge_subtitle: string | null; catalogue_type: "product" | "addon"; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
+type CuratedHamperAdmin = { id: string; name: string; description: string | null; price: number | string; status: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null; curated_hamper_images?: { storage_path: string; display_order: number }[]; curated_hamper_components?: { component_type: "product" | "addon"; product_id: string; quantity: number }[] };
+type Product = { id: string; name: string; description: string | null; price: number | string; status: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null; catalogue_type: "product" | "addon"; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
 type Payment = { id: string; enquiry_id: string; amount: number | string; currency: string; provider: string; payment_method: string | null; status: string; provider_order_id: string | null; provider_payment_id: string | null; gateway_fee: number | string | null; settlement_amount: number | string | null; refunded_amount: number | string; created_at: string; paid_at: string | null; settled_at: string | null; refunded_at: string | null };
 type Enquiry = { id: string; created_at: string; status: string; order_stage: string; demo_payment_status: "not_attempted" | "failed" | "succeeded"; demo_payment_amount: number | null; demo_payment_attempt_count: number; demo_payment_updated_at: string | null; occasion: string | null; budget: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; delivery_latitude?: number | null; delivery_longitude?: number | null; notes: string | null; original_form_payload?: Record<string, unknown> | null; customers?: { full_name: string | null; whatsapp_number: string | null; email: string | null } | null; enquiry_items?: { product_name_snapshot: string; unit_price_snapshot: number | null; quantity?: number }[]; enquiry_addons?: { addon_name: string }[]; gift_packages?: { id: string; package_number: number; hamper_type?: "custom" | "curated"; hamper_name_snapshot?: string | null; hamper_price_snapshot?: number | null; preparation_status: string; dispatch_status: string; customer_confirmation_status: string; review_status: string; review_rating: number | null; recipient_name: string | null; occasion: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; recipient_message: string | null; delivery_instructions: string | null; gift_package_items?: { product_name_snapshot: string; unit_price_snapshot: number; quantity: number }[]; gift_package_addons?: { addon_name: string; quantity: number; unit_price_snapshot?: number | null }[] }[] };
 const money = (n: number | string) => "₹" + Number(n || 0).toLocaleString("en-IN");
@@ -47,7 +47,7 @@ export default function AdminDashboard() {
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState<"draft" | "published">("draft");
   const [catalogueType, setCatalogueType] = useState<"hamper" | "product" | "addon">("product");
-  const [heroDialog, setHeroDialog] = useState<{ kind: "product" | "hamper"; id: string; name: string; isHero: boolean; badgeLabel: string | null; badgeSubtitle: string | null } | null>(null);
+  const [heroDialog, setHeroDialog] = useState<{ kind: "product" | "hamper"; id: string; name: string; isHero: boolean; badgeLabel: string | null; badgeSubtitle: string | null; sortOrder: number } | null>(null);
   const [includeHeroSticker, setIncludeHeroSticker] = useState(false);
   const [heroBadgeLabel, setHeroBadgeLabel] = useState("");
   const [heroBadgeSubtitle, setHeroBadgeSubtitle] = useState("");
@@ -88,8 +88,8 @@ export default function AdminDashboard() {
     setError("");
     const [cats, prods, hampers, enqs, pays] = await Promise.all([
       db.from("categories").select("id,name,slug").order("display_order"),
-      db.from("products").select("id,name,description,price,status,is_hero,hero_badge_label,hero_badge_subtitle,catalogue_type,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
-      db.from("curated_hampers").select("id,name,description,price,status,is_hero,hero_badge_label,hero_badge_subtitle,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,product_id,quantity)").order("created_at", { ascending: false }),
+      db.from("products").select("id,name,description,price,status,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,catalogue_type,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
+      db.from("curated_hampers").select("id,name,description,price,status,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,product_id,quantity)").order("created_at", { ascending: false }),
       db.from("enquiries").select("id,created_at,status,order_stage,demo_payment_status,demo_payment_amount,demo_payment_attempt_count,demo_payment_updated_at,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name),gift_packages(id,package_number,hamper_type,hamper_name_snapshot,hamper_price_snapshot,recipient_name,occasion,delivery_date,delivery_address,delivery_postcode,recipient_message,delivery_instructions,preparation_status,dispatch_status,customer_confirmation_status,review_status,review_rating,gift_package_items(product_name_snapshot,unit_price_snapshot,quantity),gift_package_addons(addon_name,quantity,unit_price_snapshot))").order("created_at", { ascending: false }).limit(200),
       db.from("payments").select("id,enquiry_id,amount,currency,provider,payment_method,status,provider_order_id,provider_payment_id,gateway_fee,settlement_amount,refunded_amount,created_at,paid_at,settled_at,refunded_at").order("created_at", { ascending: false }).limit(500),
     ]);
@@ -306,7 +306,7 @@ export default function AdminDashboard() {
   }
 
   function openHeroDialog(target: { kind: "product" | "hamper"; id: string; name: string; is_hero: boolean; hero_badge_label: string | null; hero_badge_subtitle: string | null }) {
-    setHeroDialog({ kind: target.kind, id: target.id, name: target.name, isHero: target.is_hero, badgeLabel: target.hero_badge_label, badgeSubtitle: target.hero_badge_subtitle });
+    setHeroDialog({ kind: target.kind, id: target.id, name: target.name, isHero: target.is_hero, badgeLabel: target.hero_badge_label, badgeSubtitle: target.hero_badge_subtitle, sortOrder: target.hero_sort_order || 0 });
     setIncludeHeroSticker(Boolean(target.hero_badge_label || target.hero_badge_subtitle));
     setHeroBadgeLabel(target.hero_badge_label || "");
     setHeroBadgeSubtitle(target.hero_badge_subtitle || "");
@@ -324,6 +324,7 @@ export default function AdminDashboard() {
       is_hero: !remove,
       hero_badge_label: !remove && includeHeroSticker ? heroBadgeLabel.trim() || null : null,
       hero_badge_subtitle: !remove && includeHeroSticker ? heroBadgeSubtitle.trim() || null : null,
+      hero_sort_order: heroDialog.sortOrder,
     };
     const result = heroDialog.kind === "product"
       ? await db.from("products").update(payload).eq("id", heroDialog.id)
@@ -474,6 +475,7 @@ export default function AdminDashboard() {
         <section className="admin-detail-modal hero-placement-modal" role="dialog" aria-modal="true" aria-labelledby="hero-placement-title" onClick={event => event.stopPropagation()}>
           <div className="admin-panel-heading"><div><div className="eyebrow">Homepage merchandising</div><h2 id="hero-placement-title">{heroDialog.isHero ? "Edit hero placement" : "Add to homepage hero"}</h2></div><button type="button" className="quiet-action" onClick={() => setHeroDialog(null)} disabled={savingHero}>Close ×</button></div>
           <p className="hero-placement-product-name">{heroDialog.name}</p>
+          <label className="admin-form-field hero-order-field"><span>Display position</span><input type="number" min="1" step="1" value={heroDialog.sortOrder || 1} onChange={event => setHeroDialog(current => current ? { ...current, sortOrder: Math.max(1, Number(event.target.value) || 1) } : current)}/><small>Lower numbers appear first in the homepage hero. Use the same position only if you want to allow a tie.</small></label>
           <label className="hero-sticker-choice"><input type="checkbox" checked={includeHeroSticker} onChange={event => setIncludeHeroSticker(event.target.checked)}/><span><b>Include a promotional sticker</b><small>Display a badge on this item’s card in the homepage hero.</small></span></label>
           {includeHeroSticker && <div className="hero-sticker-fields">
             <label className="admin-form-field"><span>Sticker headline</span><input maxLength={32} value={heroBadgeLabel} onChange={event => setHeroBadgeLabel(event.target.value)} placeholder="55% off"/></label>
