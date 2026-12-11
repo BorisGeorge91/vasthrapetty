@@ -484,13 +484,17 @@ export default function Storefront({ products, addons = [], curatedHampers = [],
       <div className="hero-showcase-heading"><div><div className="eyebrow">Modern heritage · Quiet luxury · Timeless form</div><h1 id="hero-showcase-title">Thoughtful gifts,<br/><em>chosen with care.</em></h1><p>Discover the pieces and limited offers worth remembering.</p></div><a className="button button-outline" href="#collection">Explore the collection ↗</a></div>
       <div className="hero-showcase-grid">
         {products.filter(item=>item.isHero).slice(0,4).map(product=><article className="hero-product-card" key={product.id}>
-          <a className="hero-product-image" href={`/products/${product.slug || product.id}`} aria-label={`View ${product.name}`}>
+          <a className="hero-product-image" href={`/products/${product.slug || product.id}`} aria-label={`View details for ${product.name}`}>
             {product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={900} height={1000} unoptimized/>:<span>{product.name}</span>}
-            {product.heroBadge && <span className="hero-product-badge">{product.heroBadge}</span>}
+            {product.heroBadge
+              ? <span className="hero-product-badge">{product.heroBadge}</span>
+              : product.compareAtPrice && product.compareAtPrice>product.price
+                ? <span className="hero-product-badge">{Math.round((1-product.price/product.compareAtPrice)*100)}% OFF</span>
+                : null}
             {product.isOutOfStock && <span className="hero-product-badge hero-product-badge-muted">Out of stock</span>}
             {product.offerEndsAt && new Date(product.offerEndsAt).getTime()>Date.now() && <OfferCountdown endsAt={product.offerEndsAt}/>}
           </a>
-          <div className="hero-product-meta"><a href={`/products/${product.slug || product.id}`}><strong>{product.name}</strong></a><div><b>₹{Number(product.price).toLocaleString("en-IN")}</b>{product.compareAtPrice && product.compareAtPrice>product.price && <del>₹{Number(product.compareAtPrice).toLocaleString("en-IN")}</del>}</div><button type="button" className="button product-add-button" disabled={product.isOutOfStock} onClick={()=>addToCart(product.id)}>{product.isOutOfStock?"Unavailable":"Add to cart ＋"}</button></div>
+          <div className="hero-product-meta"><div><b>₹{Number(product.price).toLocaleString("en-IN")}</b>{product.compareAtPrice && product.compareAtPrice>product.price && <del>₹{Number(product.compareAtPrice).toLocaleString("en-IN")}</del>}</div><button type="button" className="button product-add-button" disabled={product.isOutOfStock} onClick={()=>addToCart(product.id)}>{product.isOutOfStock?"Unavailable":"Add to cart ＋"}</button></div>
         </article>)}
         {!products.some(item=>item.isHero) && <div className="hero-showcase-empty">Our featured collection is being prepared. Explore the collection below.</div>}
       </div>
@@ -524,7 +528,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [],
           {addons.length>0 && <div className="custom-addon-catalogue">
             <div className="eyebrow">The finishing touches</div><h3>Add-ons</h3><p className="catalogue-intro">Discover the little extras that make a gift more personal. You can choose add-ons for each recipient when you personalise your hamper.</p>
             <div className="product-grid">{addons.map(item=><article className="product-card" key={item.id}>
-              <div className="product-image">{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</div>
+              <a className="product-image" href={`/products/${item.slug || item.id}`} aria-label={`View details for ${item.name}`}>{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</a>
               <div className="product-info"><div className="eyebrow">Optional add-on</div><h3>{item.name}</h3><p>{item.description}</p><div className="product-price">₹{Number(item.price).toLocaleString("en-IN")}</div><button type="button" className="button product-add-button" onClick={()=>addToHamperDraft(item.id)}>{hamperDraft.find(line=>line.productId===item.id)?.quantity ? <><span className="hamper-add-label">Added to hamper</span><span className="hamper-add-count">{hamperDraft.find(line=>line.productId===item.id)?.quantity}</span><span>＋</span></> : <>Add to hamper <span>＋</span></>}</button></div>
             </article>)}</div>
           </div>}
