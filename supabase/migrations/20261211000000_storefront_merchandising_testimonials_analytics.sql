@@ -72,9 +72,10 @@ set search_path = public, pg_temp
 as $$
 declare v_id uuid;
 begin
-  if p_event_type not in ('enquiry_created','product_interest','checkout_started','payment_succeeded',
-    'order_processing','order_shipped','order_delivered','review_submitted') then
-    raise exception 'Unsupported lifecycle event.';
+  -- Browser callers may record only pre-purchase intent. Financial and fulfilment
+  -- events are written by database triggers from authoritative records.
+  if p_event_type not in ('product_interest','checkout_started') then
+    raise exception 'This lifecycle event is recorded by the system.';
   end if;
   if p_metadata is null or jsonb_typeof(p_metadata) <> 'object' or pg_column_size(p_metadata) > 4000 then
     raise exception 'Invalid event metadata.';
@@ -110,3 +111,46 @@ create trigger enquiries_capture_lifecycle_event after insert on public.enquirie
   for each row execute function public.capture_enquiry_lifecycle_event();
 
 -- Public catalogue visibility is unchanged; only the existing admin policies can edit merchandising fields.
+
+create or replace function public.capture_payment_lifecycle_event()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.status in ('succeeded','partially_refunded','refunded')
+    and (tg_op = 'INSERT' or old.status not in ('succeeded','partially_refunded','refunded')) then
+    insert into public.customer_lifecycle_events(enquiry_id,event_type,event_key,metadata,created_at)
+    values (new.enquiry_id,'payment_succeeded','payment_succeeded:' || new.id::text,
+      jsonb_build_object('payment_id',new.id,'amount',new.amount,'currency',new.currency),coalesce(new.paid_at,new.created_at))
+    on conflict (event_key) do nothing;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists payments_capture_lifecycle_event on public.payments;
+create trigger payments_capture_lifecycle_event after insert or update of status on public.payments
+  for each row execute function public.capture_payment_lifecycle_event();
+
+create or replace function public.capture_package_lifecycle_event()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_event text;
+begin
+  if new.preparation_status <> old.preparation_status and new.preparation_status in ('in_progress','packed','quality_checked') then
+    v_event := 'order_processing';
+  elsif new.dispatch_status <> old.dispatch_status and new.dispatch_status in ('dispatched','in_transit','delivery_attempted') then
+    v_event := 'order_shipped';
+  elsif new.dispatch_status <> old.dispatch_status and new.dispatch_status = 'delivered' then
+    v_event := 'order_delivered';
+  elsif new.review_status <> old.review_status and new.review_status in ('received','published') then
+    v_event := 'review_submitted';
+  else
+    return new;
+  end if;
+  insert into public.customer_lifecycle_events(enquiry_id,event_type,event_key,metadata)
+  values (new.enquiry_id,v_event,v_event || ':' || new.id::text || ':' || coalesce(new.preparation_status,'') || ':' || coalesce(new.dispatch_status,'') || ':' || coalesce(new.review_status,''),
+    jsonb_build_object('gift_package_id',new.id,'package_number',new.package_number))
+  on conflict (event_key) do nothing;
+  return new;
+end;
+$$;
+drop trigger if exists gift_packages_capture_lifecycle_event on public.gift_packages;
+create trigger gift_packages_capture_lifecycle_event after update on public.gift_packages
+  for each row execute function public.capture_package_lifecycle_event();
