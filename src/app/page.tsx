@@ -9,6 +9,7 @@ type ProductRow = {
   currency: string;
   categories: { name: string } | null;
   catalogue_type: "product" | "addon";
+  is_hero: boolean;
   product_images: { storage_path: string; display_order: number }[];
 };
 type CuratedHamperRow = {
@@ -35,7 +36,7 @@ export default async function HomePage() {
       const supabase = await createSupabaseServerClient();
       const { data, error } = await supabase
         .from("products")
-        .select("id,name,description,price,currency,catalogue_type,categories(name),product_images(storage_path,display_order)")
+        .select("id,name,description,price,currency,catalogue_type,is_hero,categories(name),product_images(storage_path,display_order)")
         .eq("status", "published")
         .order("created_at", { ascending: false });
 
@@ -56,6 +57,7 @@ export default async function HomePage() {
             categoryName: product.categories?.name || null,
             imageUrl,
             catalogueType: product.catalogue_type || "product",
+            isHero: product.is_hero,
           };
         });
         const { data: hamperData, error: hamperError } = await supabase
@@ -82,5 +84,5 @@ export default async function HomePage() {
     }
   }
 
-  return <Storefront products={products.filter(item => item.catalogueType === "product")} addons={products.filter(item => item.catalogueType === "addon")} curatedHampers={curatedHampers} />;
+  return <Storefront heroProducts={products.filter(item => item.catalogueType === "product" && item.isHero)} products={products.filter(item => item.catalogueType === "product")} addons={products.filter(item => item.catalogueType === "addon")} curatedHampers={curatedHampers} />;
 }
