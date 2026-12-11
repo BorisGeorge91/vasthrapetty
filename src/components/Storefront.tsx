@@ -263,6 +263,23 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
     if (cartReady) localStorage.setItem("vasthrapetty-cart", JSON.stringify(cart));
   }, [cart,cartReady]);
   useEffect(() => {
+    const refreshCart = () => {
+      try {
+        const saved = localStorage.getItem("vasthrapetty-cart");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) setCart(parsed.filter((line): line is CartLine => line && typeof line.productId === "string" && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 20));
+        }
+      } catch { localStorage.removeItem("vasthrapetty-cart"); }
+    };
+    window.addEventListener("pageshow", refreshCart);
+    window.addEventListener("vasthtrapetty-cart-updated", refreshCart);
+    return () => {
+      window.removeEventListener("pageshow", refreshCart);
+      window.removeEventListener("vasthtrapetty-cart-updated", refreshCart);
+    };
+  }, []);
+  useEffect(() => {
     if (!cartReady) return;
     const params = new URLSearchParams(window.location.search);
     const addToHamperId = params.get("addToHamper");
