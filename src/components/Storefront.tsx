@@ -12,6 +12,7 @@ type Product = {
   categoryName: string | null;
   imageUrl: string | null;
   catalogueType?: "product" | "addon";
+  isHero?: boolean;
   isCuratedHamper?: boolean;
 };
 type CuratedHamper = { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] };
@@ -112,7 +113,7 @@ function AddressAutocompleteInput({ value, postcode, onChange, onSelect, placeho
   </div>;
 }
 
-export default function Storefront({ products, addons = [], curatedHampers = [] }: { products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
+export default function Storefront({ heroProducts = [], products, addons = [], curatedHampers = [] }: { heroProducts?: Product[]; products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
   const [step,setStep] = useState(0);
   const [catalogueChoice,setCatalogueChoice] = useState<"curated"|"custom"|null>(null);
   const [giftingArrangement,setGiftingArrangement] = useState<"one_hamper"|"multiple_same_recipient"|"multiple_recipients"| "">("");
@@ -456,10 +457,14 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       <a className="brand" href="#" aria-label="Vasthrapetty home"><img className="brand-logo" src="/images/vasthrapetty-emblem.png" alt="" /><span className="brand-wordmark">VASTHRAPETTY</span></a>
       <nav><a href="#collection">The collection</a><a href="#enquire">Curate a hamper</a><button type="button" className="cart-nav" onClick={()=>setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`}><span className="cart-nav-icon-wrap"><svg className="cart-nav-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 5h4l3.2 16.2a2 2 0 0 0 2 1.6h13.5a2 2 0 0 0 1.9-1.4L31 10H9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/><circle cx="13" cy="27" r="2" fill="currentColor"/><circle cx="25" cy="27" r="2" fill="currentColor"/></svg><span className="cart-nav-count">{cartCount}</span></span><span className="cart-nav-label">Cart</span></button><a className="nav-admin" href="/admin">Admin ↗</a></nav>
     </header>
-    <section className="hero">
-      <div className="hero-copy"><div className="eyebrow">Modern heritage · Quiet luxury · Timeless form</div><h1>Elegance in<br/><em>every detail.</em></h1><p>Thoughtfully curated hampers for moments worth remembering. Personal, considered gifts, brought together with care.</p></div>
-      <div className="hero-art hero-video"><video className="hero-video-media" autoPlay muted loop playsInline preload="metadata" aria-label="Vasthrapetty collection film"><source src="/videos/vasthrapetty-hero.mp4" type="video/mp4"/>Your browser does not support HTML5 video.</video></div>
-    </section>
+    {heroProducts.length > 0 && <section className="hero-products-section" aria-label="Featured hero products">
+      <div className="hero-products-heading"><div className="eyebrow">A considered selection</div><h1>Gifts worth<br/><em>remembering.</em></h1><p>Discover the pieces we've chosen to make every occasion feel exceptional.</p></div>
+      <div className="hero-products-rows">{Array.from({ length: Math.ceil(heroProducts.length / 5) }, (_, rowIndex) => heroProducts.slice(rowIndex * 5, rowIndex * 5 + 5)).map((row, rowIndex) => <div className="hero-products-row" key={rowIndex} style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}>{row.map(product => <article className="hero-product-card" key={product.id}>
+        <button type="button" className="hero-product-image" onClick={() => addToCart(product.id)} aria-label={`Add ${product.name} to your bag`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}</button>
+        <div className="hero-product-info"><div className="eyebrow">{product.categoryName || "Featured selection"}</div><h2>{product.name}</h2><span className="hero-product-price">₹{Number(product.price).toLocaleString("en-IN")}</span><button type="button" className="hero-product-add" onClick={() => addToCart(product.id)}>Add to bag <span>＋</span></button></div>
+      </article>)}</div>)}</div>
+    </section>}
+    <section className="hero-film-section" aria-label="Vasthrapetty brand film"><div className="hero-film-copy"><div className="eyebrow">Modern heritage · Quiet luxury · Timeless form</div><h2>Elegance in<br/><em>every detail.</em></h2><p>Thoughtfully curated hampers for moments worth remembering. Personal, considered gifts, brought together with care.</p></div><div className="hero-art hero-video"><video className="hero-video-media" autoPlay muted loop playsInline preload="metadata" aria-label="Vasthrapetty collection film"><source src="/videos/vasthrapetty-hero.mp4" type="video/mp4"/>Your browser does not support HTML5 video.</video></div></section>
     <section className="section" id="collection">
       <div className="section-heading"><div className="eyebrow">The collection</div><h2>How would you like<br/><em>to make someone feel special?</em></h2><p>Start by choosing the kind of hamper you'd like to create.</p></div>
       {!catalogueChoice ? <div className="catalogue-choice-grid">
