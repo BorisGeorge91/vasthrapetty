@@ -10,6 +10,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
   const { type, id } = await params;
   if (!["product", "addon", "hamper"].includes(type)) notFound();
   const supabase = await createSupabaseServerClient();
+  let nextItemHref: string | null = null;
   let item: {
     id: string; name: string; description: string | null; price: number; salePrice: number | null;
     currency: string; category: string; images: string[]; contents: string[];
@@ -25,6 +26,10 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
       curated_hamper_images:{storage_path:string;display_order:number}[];
       curated_hamper_components:{component_type:string;quantity:number;products:{name:string}|null}[];
     };
+    const { data: orderedHampers } = await supabase.from("curated_hampers").select("id").eq("status","published").order("created_at",{ascending:false});
+    const hamperIds=(orderedHampers||[]).map(entry=>entry.id);
+    const hamperIndex=hamperIds.indexOf(id);
+    if(hamperIndex>=0 && hamperIndex<hamperIds.length-1) nextItemHref="/item/hamper/"+hamperIds[hamperIndex+1];
     item = {
       id:row.id,name:row.name,description:row.description,price:Number(row.price),
       salePrice:row.sale_price==null?null:Number(row.sale_price),currency:row.currency||"INR",category:"Ready-made hamper",
@@ -40,6 +45,10 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
       id:string;name:string;description:string|null;price:number;sale_price:number|null;currency:string|null;catalogue_type:string;
       categories:{name:string}|null;product_images:{storage_path:string;display_order:number}[];
     };
+    const { data: orderedItems } = await supabase.from("products").select("id").eq("status","published").eq("catalogue_type",type).order("created_at",{ascending:false});
+    const itemIds=(orderedItems||[]).map(entry=>entry.id);
+    const itemIndex=itemIds.indexOf(id);
+    if(itemIndex>=0 && itemIndex<itemIds.length-1) nextItemHref="/item/"+type+"/"+itemIds[itemIndex+1];
     item={
       id:row.id,name:row.name,description:row.description,price:Number(row.price),
       salePrice:row.sale_price==null?null:Number(row.sale_price),currency:row.currency||"INR",
@@ -63,6 +72,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
         <div className="pdp-price"><strong>₹{(discounted?item.salePrice!:item.price).toLocaleString("en-IN")}</strong>{discounted&&<div className="pdp-mrp">M.R.P.: <s>₹{item.price.toLocaleString("en-IN")}</s> <b>({percent}% off)</b></div>}</div>
         {item.contents.length>0&&<div className="pdp-contents"><h2>What's inside</h2><ul>{item.contents.map((content,index)=><li key={index}>{content}</li>)}</ul></div>}
         <ProductDetailActions itemId={item.id} type={type as "product"|"addon"|"hamper"}/>
+        <div className="pdp-navigation"><Link className="pdp-back-button" href="/#collection">← Back to listing</Link>{nextItemHref ? <Link className="pdp-next-button" href={nextItemHref}>Next item <span>→</span></Link> : <span className="pdp-next-end">You’re viewing the last item</span>}</div>
         <p className="pdp-note">{type==="hamper"?"A ready-made hamper, thoughtfully assembled and ready to gift.":"Add this item to your hamper and personalise it for your recipient."}</p>
       </section>
     </div>
