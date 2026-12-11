@@ -2,17 +2,14 @@ import Storefront from "@/components/Storefront";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type ProductRow = {
-  id: string;
-  name: string;
-  description: string | null;
-  price: number;
-  currency: string;
+  id: string; slug: string; name: string; description: string | null; price: number; currency: string;
+  is_hero: boolean; hero_badge: string | null; offer_ends_at: string | null; compare_at_price: number | null; is_out_of_stock: boolean;
   categories: { name: string } | null;
   catalogue_type: "product" | "addon";
   product_images: { storage_path: string; display_order: number }[];
 };
 type CuratedHamperRow = {
-  id: string; name: string; description: string | null; price: number; currency: string;
+  id: string; slug: string; name: string; description: string | null; price: number; currency: string;
   curated_hamper_images: { storage_path: string; display_order: number }[];
   curated_hamper_components: { component_type: "product" | "addon"; quantity: number; products: { name: string } | null }[];
 };
@@ -26,16 +23,17 @@ export default async function HomePage() {
     currency: string;
     categoryName: string | null;
     imageUrl: string | null;
-    catalogueType: "product" | "addon";
+    catalogueType: "product" | "addon"; slug: string; isHero: boolean; heroBadge: string | null;
+    offerEndsAt: string | null; compareAtPrice: number | null; isOutOfStock: boolean;
   }[] = [];
-  let curatedHampers: { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] }[] = [];
+  let curatedHampers: { id: string; slug: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] }[] = [];\n  let testimonials: { id: string; customerName: string; quote: string; imageUrl: string | null }[] = [];
 
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
     try {
       const supabase = await createSupabaseServerClient();
       const { data, error } = await supabase
         .from("products")
-        .select("id,name,description,price,currency,catalogue_type,categories(name),product_images(storage_path,display_order)")
+        .select("id,slug,name,description,price,currency,catalogue_type,is_hero,hero_badge,offer_ends_at,compare_at_price,is_out_of_stock,categories(name),product_images(storage_path,display_order)")
         .eq("status", "published")
         .order("created_at", { ascending: false });
 
@@ -48,7 +46,9 @@ export default async function HomePage() {
             : null;
 
           return {
-            id: product.id,
+            id: product.id, slug: product.slug, isHero: product.is_hero, heroBadge: product.hero_badge,
+            offerEndsAt: product.offer_ends_at, compareAtPrice: product.compare_at_price === null ? null : Number(product.compare_at_price),
+            isOutOfStock: product.is_out_of_stock,
             name: product.name,
             description: product.description,
             price: Number(product.price),
@@ -71,9 +71,15 @@ export default async function HomePage() {
               const name = component.products?.name || "Catalogue item";
               return component.quantity > 1 ? name + " × " + component.quantity : name;
             });
-            return { id: hamper.id, name: hamper.name, description: hamper.description, price: Number(hamper.price), currency: hamper.currency || "INR", imageUrl, contents };
+            return { id: hamper.id, slug: hamper.slug, name: hamper.name, description: hamper.description, price: Number(hamper.price), currency: hamper.currency || "INR", imageUrl, contents };
           });
         }
+        const { data: testimonialData, error: testimonialError } = await supabase
+          .from("testimonials").select("id,customer_name,quote,image_path").eq("is_published", true).order("display_order").limit(12);
+        if (!testimonialError && testimonialData) testimonials = testimonialData.map(item => ({
+          id: item.id, customerName: item.customer_name, quote: item.quote,
+          imageUrl: item.image_path ? supabase.storage.from("product-images").getPublicUrl(item.image_path).data.publicUrl : null,
+        }));
       } else if (error) {
         console.error("Could not load published catalogue:", error.message);
       }
@@ -82,5 +88,5 @@ export default async function HomePage() {
     }
   }
 
-  return <Storefront products={products.filter(item => item.catalogueType === "product")} addons={products.filter(item => item.catalogueType === "addon")} curatedHampers={curatedHampers} />;
+  return <Storefront products={products.filter(item => item.catalogueType === "product")} addons={products.filter(item => item.catalogueType === "addon")} curatedHampers={curatedHampers} testimonials={testimonials} />;
 }
