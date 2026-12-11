@@ -1134,3 +1134,10 @@ input,textarea,select{accent-color:var(--taupe)}
   .site-header .brand-logo{width:30px;height:30px}
   .site-header .brand-wordmark{font-size:12px}
 }
+
+
+/* Shared inline quantity stepper for every catalogue add flow. */
+.product-quantity-control{display:inline-flex;align-items:center;min-height:44px;border:1px solid #786f62;border-radius:4px;background:#554d41;color:#fff;overflow:hidden}
+.product-quantity-control button{width:42px;height:42px;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer;display:grid;place-items:center}
+.product-quantity-control button:hover{background:rgba(255,255,255,.12)}
+.product-quantity-control span{min-width:34px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
