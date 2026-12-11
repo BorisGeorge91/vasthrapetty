@@ -103,6 +103,31 @@ export default function AdminDashboard() {
     return () => window.clearTimeout(timer);
   }, [isAdmin, loadData]);
 
+  async function updateOfferSettings(product: Product) {
+    if (!db) return;
+    const compare = window.prompt("Original / crossed-out price (leave blank to clear)", product.compare_at_price == null ? "" : String(product.compare_at_price));
+    if (compare === null) return;
+    const badge = window.prompt("Offer sticker (e.g. 15% OFF, FESTIVE OFFER)", product.hero_badge || "");
+    if (badge === null) return;
+    const endsAt = window.prompt("Offer expiry (ISO date/time, e.g. 2026-12-31T23:59:00+05:30; blank for no countdown)", product.offer_ends_at || "");
+    if (endsAt === null) return;
+    const compareAt = compare.trim() ? Number(compare) : null;
+    if (compareAt !== null && (!Number.isFinite(compareAt) || compareAt < Number(product.price))) { setError("Original price must be greater than or equal to the selling price."); return; }
+    const expiry = endsAt.trim() ? new Date(endsAt).toISOString() : null;
+    if (endsAt.trim() && Number.isNaN(new Date(endsAt).getTime())) { setError("Enter a valid offer expiry date/time."); return; }
+    const { error } = await db.from("products").update({ compare_at_price: compareAt, hero_badge: badge.trim() || null, offer_ends_at: expiry }).eq("id", product.id);
+    if (error) { setError(error.message); return; }
+    setProducts(current => current.map(item => item.id === product.id ? { ...item, compare_at_price: compareAt, hero_badge: badge.trim() || null, offer_ends_at: expiry } : item));
+    setMessage("Offer details updated.");
+  }
+  async function toggleStock(product: Product) {
+    if (!db) return;
+    const next = !product.is_out_of_stock;
+    const { error } = await db.from("products").update({ is_out_of_stock: next }).eq("id", product.id);
+    if (error) { setError(error.message); return; }
+    setProducts(current => current.map(item => item.id === product.id ? { ...item, is_out_of_stock: next } : item));
+  }
+
   async function updateHeroSettings(product: Product) {
     if (!db) return;
     const makeHero = !product.is_hero;
@@ -430,7 +455,7 @@ export default function AdminDashboard() {
         <div className="admin-demo-note"><b>Demo checkout metrics are shown separately.</b> Successful and failed simulations appear in the demo metrics and payment funnel, but never contribute to verified collections, refunds, gateway fees or net settlement.</div>
       </div>}
       {tab === "products" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Your catalogue</h2><button className="button" onClick={() => { clearEditor(); setTab("add"); }}>Add a product +</button></div>
-        {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => updateHeroSettings(product)}>{product.is_hero ? "Remove from hero" : "Make hero product"}</button><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteProduct(product)}>Delete</button></div></div></article>; })}</div>}
+        {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => updateHeroSettings(product)}>{product.is_hero ? "Remove from hero" : "Make hero product"}</button><button className="quiet-action" onClick={() => updateOfferSettings(product)}>Offer / countdown</button><button className="quiet-action" onClick={() => toggleStock(product)}>{product.is_out_of_stock ? "Mark in stock" : "Mark out of stock"}</button><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteProduct(product)}>Delete</button></div></div></article>; })}</div>}
         {curatedHampers.length > 0 && <><h2 className="admin-subheading">Hampers</h2><div className="admin-product-grid">{curatedHampers.map(hamper => { const image = hamper.curated_hamper_images?.slice().sort((a,b)=>a.display_order-b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={hamper.id}>{url ? <Image src={url} alt={hamper.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>Hamper · {hamper.status}</small><h3>{hamper.name}</h3><p>{money(hamper.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editCuratedHamper(hamper)}>Edit</button><button className="button button-outline" onClick={async () => { const next = hamper.status === "published" ? "draft" : "published"; const { error } = await db!.from("curated_hampers").update({ status: next }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item)); setMessage(hamper.name + " is now " + next + "."); }}>{hamper.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={async () => { const { error } = await db!.from("curated_hampers").update({ status: "archived" }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: "archived" } : item)); setMessage(hamper.name + " archived."); }}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteHamper(hamper)}>Delete</button></div></div></article>; })}</div></>}
         {!products.length && !curatedHampers.length && !loading && <p>No catalogue items yet. Add your first item.</p>}
       </div>}
