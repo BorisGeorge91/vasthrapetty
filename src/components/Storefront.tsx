@@ -14,6 +14,8 @@ type Product = {
   catalogueType?: "product" | "addon";
   isHero?: boolean;
   isCuratedHamper?: boolean;
+  heroBadgeLabel?: string | null;
+  heroBadgeSubtitle?: string | null;
 };
 type CuratedHamper = { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] };
 type CartLine = { productId: string; quantity: number; hamperId?: string };
@@ -461,7 +463,7 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
       <div className="hero-products-section">
         <div className="hero-products-heading"><div className="eyebrow">A considered selection</div><h1>Gifts worth <em>remembering.</em></h1><p>Discover the pieces we've chosen to make every occasion feel exceptional.</p></div>
         <div className={`hero-products-grid hero-products-count-${Math.min(heroProducts.length, 10)}`}>{heroProducts.map(product => <article className="hero-product-card" key={product.id}>
-          <button type="button" className="hero-product-image" onClick={() => addToCart(product.id)} aria-label={`Add ${product.name} to your bag`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}</button>
+          <button type="button" className="hero-product-image" onClick={() => addToCart(product.id)} aria-label={`Add ${product.name} to your bag`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}{(product.heroBadgeLabel || product.heroBadgeSubtitle) && <span className="hero-product-sticker"><strong>{product.heroBadgeLabel}</strong>{product.heroBadgeSubtitle && <small>{product.heroBadgeSubtitle}</small>}</span>}</button>
           <div className="hero-product-info"><div className="eyebrow">{product.categoryName || "Featured selection"}</div><h2>{product.name}</h2><span className="hero-product-price">₹{Number(product.price).toLocaleString("en-IN")}</span><button type="button" className="hero-product-add" onClick={() => addToCart(product.id)}>Add to bag <span>＋</span></button></div>
         </article>)}</div>
       </div>
