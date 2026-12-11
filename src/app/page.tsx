@@ -10,12 +10,13 @@ type ProductRow = {
   categories: { name: string } | null;
   catalogue_type: "product" | "addon";
   is_hero: boolean;
+  hero_sort_order: number;
   hero_badge_label: string | null;
   hero_badge_subtitle: string | null;
   product_images: { storage_path: string; display_order: number }[];
 };
 type CuratedHamperRow = {
-  id: string; name: string; description: string | null; price: number; currency: string; is_hero: boolean; hero_badge_label: string | null; hero_badge_subtitle: string | null;
+  id: string; name: string; description: string | null; price: number; currency: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null;
   curated_hamper_images: { storage_path: string; display_order: number }[];
   curated_hamper_components: { component_type: "product" | "addon"; quantity: number; products: { name: string } | null }[];
 };
@@ -31,17 +32,18 @@ export default async function HomePage() {
     imageUrl: string | null;
     catalogueType: "product" | "addon";
     isHero: boolean;
+    heroSortOrder: number;
     heroBadgeLabel: string | null;
     heroBadgeSubtitle: string | null;
   }[] = [];
-  let curatedHampers: { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[]; isHero: boolean; heroBadgeLabel: string | null; heroBadgeSubtitle: string | null }[] = [];
+  let curatedHampers: { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[]; isHero: boolean; heroSortOrder: number; heroBadgeLabel: string | null; heroBadgeSubtitle: string | null }[] = [];
 
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
     try {
       const supabase = await createSupabaseServerClient();
       const { data, error } = await supabase
         .from("products")
-        .select("id,name,description,price,currency,catalogue_type,is_hero,hero_badge_label,hero_badge_subtitle,categories(name),product_images(storage_path,display_order)")
+        .select("id,name,description,price,currency,catalogue_type,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,categories(name),product_images(storage_path,display_order)")
         .eq("status", "published")
         .order("created_at", { ascending: false });
 
@@ -63,13 +65,14 @@ export default async function HomePage() {
             imageUrl,
             catalogueType: product.catalogue_type || "product",
             isHero: product.is_hero,
+            heroSortOrder: product.hero_sort_order || 0,
             heroBadgeLabel: product.hero_badge_label,
             heroBadgeSubtitle: product.hero_badge_subtitle,
           };
         });
         const { data: hamperData, error: hamperError } = await supabase
           .from("curated_hampers")
-          .select("id,name,description,price,currency,is_hero,hero_badge_label,hero_badge_subtitle,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
+          .select("id,name,description,price,currency,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
           .eq("status", "published")
           .order("created_at", { ascending: false });
         if (!hamperError && hamperData) {
@@ -80,7 +83,7 @@ export default async function HomePage() {
               const name = component.products?.name || "Catalogue item";
               return component.quantity > 1 ? name + " × " + component.quantity : name;
             });
-            return { id: hamper.id, name: hamper.name, description: hamper.description, price: Number(hamper.price), currency: hamper.currency || "INR", imageUrl, contents, isHero: hamper.is_hero, heroBadgeLabel: hamper.hero_badge_label, heroBadgeSubtitle: hamper.hero_badge_subtitle };
+            return { id: hamper.id, name: hamper.name, description: hamper.description, price: Number(hamper.price), currency: hamper.currency || "INR", imageUrl, contents, isHero: hamper.is_hero, heroSortOrder: hamper.hero_sort_order || 0, heroBadgeLabel: hamper.hero_badge_label, heroBadgeSubtitle: hamper.hero_badge_subtitle };
           });
         }
       } else if (error) {
@@ -93,7 +96,7 @@ export default async function HomePage() {
 
   const heroProducts = [
     ...products.filter(item => item.isHero),
-    ...curatedHampers.filter(item => item.isHero).map(item => ({ id: "curated-hamper:" + item.id, name: item.name, description: item.description, price: item.price, currency: item.currency, categoryName: "Curated hamper", imageUrl: item.imageUrl, catalogueType: "product" as const, isHero: true, isCuratedHamper: true, heroBadgeLabel: item.heroBadgeLabel, heroBadgeSubtitle: item.heroBadgeSubtitle })),
-  ];
+    ...curatedHampers.filter(item => item.isHero).map(item => ({ id: "curated-hamper:" + item.id, name: item.name, description: item.description, price: item.price, currency: item.currency, categoryName: "Curated hamper", imageUrl: item.imageUrl, catalogueType: "product" as const, isHero: true, heroSortOrder: item.heroSortOrder, isCuratedHamper: true, heroBadgeLabel: item.heroBadgeLabel, heroBadgeSubtitle: item.heroBadgeSubtitle })),
+  ].sort((a, b) => a.heroSortOrder - b.heroSortOrder);
   return <Storefront heroProducts={heroProducts} products={products.filter(item => item.catalogueType === "product")} addons={products.filter(item => item.catalogueType === "addon")} curatedHampers={curatedHampers} />;
 }
