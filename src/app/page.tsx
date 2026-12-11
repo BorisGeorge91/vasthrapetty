@@ -26,7 +26,8 @@ export default async function HomePage() {
     catalogueType: "product" | "addon"; slug: string; isHero: boolean; heroBadge: string | null;
     offerEndsAt: string | null; compareAtPrice: number | null; isOutOfStock: boolean;
   }[] = [];
-  let curatedHampers: { id: string; slug: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] }[] = [];\n  let testimonials: { id: string; customerName: string; quote: string; imageUrl: string | null }[] = [];
+  let curatedHampers: { id: string; slug: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[] }[] = [];
+  let testimonials: { id: string; customerName: string; quote: string; imageUrl: string | null }[] = [];
 
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
     try {
