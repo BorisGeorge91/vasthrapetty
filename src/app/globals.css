@@ -659,3 +659,36 @@ input,textarea,select{accent-color:var(--taupe)}
   .hero-film-panel:after{inset:8px}
   .hero-film-panel video{inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
 }
+
+
+/* Promotional stickers for featured hero cards, matching the reference treatment. */
+.homepage-hero .hero-product-image{position:relative}
+.homepage-hero .hero-product-image>.hero-product-sticker{
+  position:absolute;z-index:3;left:12px;bottom:12px;right:auto;
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+  width:auto;height:auto;max-width:calc(100% - 24px);padding:0;
+  background:transparent;text-align:left;pointer-events:none;
+}
+.homepage-hero .hero-product-sticker strong{
+  display:inline-block;padding:7px 10px;background:#ad293e;color:#fff;
+  border-radius:5px;font:600 11px/1.1 var(--body);letter-spacing:.01em;
+  box-shadow:0 2px 7px rgba(61,20,28,.14)
+}
+.homepage-hero .hero-product-sticker small{
+  display:inline-block;max-width:100%;padding:4px 6px;background:rgba(250,247,242,.94);
+  color:#a52c40;font:600 10px/1.25 var(--body);letter-spacing:0;
+  overflow-wrap:anywhere
+}
+.admin-hero-checkbox,.hero-sticker-choice{display:flex;align-items:flex-start;gap:11px}
+.hero-sticker-choice{padding:16px;background:#f7f4ee;border:1px solid var(--line);cursor:pointer}
+.hero-sticker-choice input{width:17px;height:17px;margin:2px 0 0;accent-color:#62594b}
+.hero-sticker-choice span{display:flex;flex-direction:column;gap:5px}
+.hero-sticker-choice b{font-size:12px;color:var(--taupe)}
+.hero-sticker-choice small{font-size:10px;line-height:1.5;color:#81786d}
+.hero-placement-product-name{margin:0 0 18px;font:500 22px var(--display);color:var(--taupe)}
+.hero-sticker-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.hero-sticker-fields .admin-form-field{margin:0}
+.hero-sticker-preview{grid-column:1/-1;display:flex;align-items:flex-start;flex-direction:column;gap:8px;min-height:82px;padding:14px;background:#e7ddcf;border:1px solid rgba(105,91,72,.2)}
+.hero-sticker-preview-badge{padding:7px 10px;background:#ad293e;color:#fff;border-radius:5px;font:600 11px/1.1 var(--body)}
+.hero-sticker-preview>b{padding:3px 5px;background:rgba(250,247,242,.94);color:#a52c40;font-size:10px}
+@media(max-width:520px){.hero-sticker-fields{grid-template-columns:1fr}.hero-sticker-preview{grid-column:auto}.homepage-hero .hero-product-sticker{left:7px;bottom:7px;max-width:calc(100% - 14px)}.homepage-hero .hero-product-sticker strong{font-size:9px;padding:6px 8px}.homepage-hero .hero-product-sticker small{font-size:8px}}
