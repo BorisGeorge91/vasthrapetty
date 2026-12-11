@@ -130,7 +130,7 @@ function HeroCountdown({ target }: { target: string }) {
   const hours = Math.floor((totalSeconds % 86400) / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  return <span className="hero-product-countdown" aria-label={"Offer ends in " + days + " days, " + hours + " hours, " + minutes + " minutes and " + seconds + " seconds"}><small>OFFER ENDS IN</small><strong>{days > 0 ? days + "d " : ""}{String(hours).padStart(2,"0")}:{String(minutes).padStart(2,"0")}:{String(seconds).padStart(2,"0")}</strong></span>;
+  return <strong className="hero-countdown-value" aria-label={"Offer ends in " + days + " days, " + hours + " hours, " + minutes + " minutes and " + seconds + " seconds"}>Ends in {days > 0 ? days + "d " : ""}{String(hours).padStart(2,"0")}:{String(minutes).padStart(2,"0")}:{String(seconds).padStart(2,"0")}</strong>;
 }
 
 export default function Storefront({ heroProducts = [], products, addons = [], curatedHampers = [] }: { heroProducts?: Product[]; products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
@@ -480,7 +480,7 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
     {heroProducts.length > 0 && <section className="homepage-hero" aria-label="Featured products and brand film">
       <div className="hero-products-section">
         <div className={`hero-products-grid hero-products-count-${Math.min(heroProducts.length, 10)}`}>{heroProducts.map(product => <article className="hero-product-card" key={product.id}>
-          <button type="button" className="hero-product-image" onClick={() => addToCart(product.id)} aria-label={`Add ${product.name} to your bag`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}{(product.heroBadgeLabel || product.heroBadgeSubtitle) && <span className="hero-product-sticker"><strong>{product.heroBadgeLabel}</strong>{product.heroBadgeSubtitle && <small>{product.heroBadgeSubtitle}</small>}</span>}{product.heroCountdownAt && <HeroCountdown target={product.heroCountdownAt}/>}</button>
+          <button type="button" className="hero-product-image" onClick={() => addToCart(product.id)} aria-label={`Add ${product.name} to your bag`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}{(product.heroBadgeLabel || product.heroBadgeSubtitle || product.heroCountdownAt) && <span className="hero-product-sticker">{(product.heroBadgeLabel || product.heroBadgeSubtitle) && <><strong>{product.heroBadgeLabel}</strong>{product.heroBadgeSubtitle && <small>{product.heroBadgeSubtitle}</small></>}{product.heroCountdownAt && <HeroCountdown target={product.heroCountdownAt}/>}</span>}}</button>
           <div className="hero-product-info"><div className="eyebrow">{product.categoryName || "Featured selection"}</div><h2>{product.name}</h2><span className="hero-product-price">₹{Number(product.price).toLocaleString("en-IN")}</span><button type="button" className="hero-product-add" onClick={() => addToCart(product.id)}>Add to bag <span>＋</span></button></div>
         </article>)}</div>
       </div>
