@@ -8,7 +8,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string; slug: string };
 type CuratedHamperAdmin = { id: string; name: string; description: string | null; price: number | string; status: string; curated_hamper_images?: { storage_path: string; display_order: number }[]; curated_hamper_components?: { component_type: "product" | "addon"; product_id: string; quantity: number }[] };
-type Product = { id: string; name: string; description: string | null; price: number | string; status: string; catalogue_type: "product" | "addon"; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
+type Product = { id: string; name: string; description: string | null; price: number | string; status: string; is_hero: boolean; catalogue_type: "product" | "addon"; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
 type Payment = { id: string; enquiry_id: string; amount: number | string; currency: string; provider: string; payment_method: string | null; status: string; provider_order_id: string | null; provider_payment_id: string | null; gateway_fee: number | string | null; settlement_amount: number | string | null; refunded_amount: number | string; created_at: string; paid_at: string | null; settled_at: string | null; refunded_at: string | null };
 type Enquiry = { id: string; created_at: string; status: string; order_stage: string; demo_payment_status: "not_attempted" | "failed" | "succeeded"; demo_payment_amount: number | null; demo_payment_attempt_count: number; demo_payment_updated_at: string | null; occasion: string | null; budget: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; delivery_latitude?: number | null; delivery_longitude?: number | null; notes: string | null; original_form_payload?: Record<string, unknown> | null; customers?: { full_name: string | null; whatsapp_number: string | null; email: string | null } | null; enquiry_items?: { product_name_snapshot: string; unit_price_snapshot: number | null; quantity?: number }[]; enquiry_addons?: { addon_name: string }[]; gift_packages?: { id: string; package_number: number; hamper_type?: "custom" | "curated"; hamper_name_snapshot?: string | null; hamper_price_snapshot?: number | null; preparation_status: string; dispatch_status: string; customer_confirmation_status: string; review_status: string; review_rating: number | null; recipient_name: string | null; occasion: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; recipient_message: string | null; delivery_instructions: string | null; gift_package_items?: { product_name_snapshot: string; unit_price_snapshot: number; quantity: number }[]; gift_package_addons?: { addon_name: string; quantity: number; unit_price_snapshot?: number | null }[] }[] };
 const money = (n: number | string) => "₹" + Number(n || 0).toLocaleString("en-IN");
@@ -47,6 +47,7 @@ export default function AdminDashboard() {
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState<"draft" | "published">("draft");
   const [catalogueType, setCatalogueType] = useState<"hamper" | "product" | "addon">("product");
+  const [isHero, setIsHero] = useState(false);
   const [images, setImages] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState("all");
@@ -83,7 +84,7 @@ export default function AdminDashboard() {
     setError("");
     const [cats, prods, hampers, enqs, pays] = await Promise.all([
       db.from("categories").select("id,name,slug").order("display_order"),
-      db.from("products").select("id,name,description,price,status,catalogue_type,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
+      db.from("products").select("id,name,description,price,status,is_hero,catalogue_type,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
       db.from("curated_hampers").select("id,name,description,price,status,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,product_id,quantity)").order("created_at", { ascending: false }),
       db.from("enquiries").select("id,created_at,status,order_stage,demo_payment_status,demo_payment_amount,demo_payment_attempt_count,demo_payment_updated_at,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name),gift_packages(id,package_number,hamper_type,hamper_name_snapshot,hamper_price_snapshot,recipient_name,occasion,delivery_date,delivery_address,delivery_postcode,recipient_message,delivery_instructions,preparation_status,dispatch_status,customer_confirmation_status,review_status,review_rating,gift_package_items(product_name_snapshot,unit_price_snapshot,quantity),gift_package_addons(addon_name,quantity,unit_price_snapshot))").order("created_at", { ascending: false }).limit(200),
       db.from("payments").select("id,enquiry_id,amount,currency,provider,payment_method,status,provider_order_id,provider_payment_id,gateway_fee,settlement_amount,refunded_amount,created_at,paid_at,settled_at,refunded_at").order("created_at", { ascending: false }).limit(500),
@@ -189,18 +190,18 @@ export default function AdminDashboard() {
   async function signOut() { await db?.auth.signOut(); setTab("overview"); }
   function clearEditor() {
     setEditingId(null); setName(""); setDescription(""); setPrice("");
-    setCategoryId(categories[0]?.id || ""); setStatus("draft"); setCatalogueType("product"); setImages([]);
+    setCategoryId(categories[0]?.id || ""); setStatus("draft"); setCatalogueType("product"); setIsHero(false); setImages([]);
   }
   function editProduct(product: Product) {
     setEditingId(product.id); setName(product.name); setDescription(product.description || "");
     setPrice(String(product.price)); setCategoryId(product.category_id || "");
-    setStatus(product.status === "published" ? "published" : "draft"); setCatalogueType(product.catalogue_type || "product"); setImages([]);
+    setStatus(product.status === "published" ? "published" : "draft"); setCatalogueType(product.catalogue_type || "product"); setIsHero(Boolean(product.is_hero)); setImages([]);
     setTab("add"); setMessage("");
   }
   function editCuratedHamper(hamper: CuratedHamperAdmin) {
     setEditingId(hamper.id); setName(hamper.name); setDescription(hamper.description || "");
     setPrice(String(hamper.price)); setCategoryId(""); setStatus(hamper.status === "published" ? "published" : "draft");
-    setCatalogueType("hamper"); setImages([]); setTab("add"); setMessage("");
+    setCatalogueType("hamper"); setIsHero(false); setImages([]); setTab("add"); setMessage("");
   }
 
   async function saveProduct(event: FormEvent) {
@@ -251,7 +252,7 @@ export default function AdminDashboard() {
         clearEditor(); setTab("products"); return;
       }
       if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
-      const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), currency: "INR", category_id: categoryId || null, status, catalogue_type: catalogueType };
+      const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), currency: "INR", category_id: categoryId || null, status, catalogue_type: catalogueType, is_hero: catalogueType === "product" && isHero };
       let productId = editingId;
       if (productId) {
         const { error } = await db.from("products").update(payload).eq("id", productId);
@@ -429,6 +430,7 @@ export default function AdminDashboard() {
         <label className="admin-form-field"><span>Price (INR) *</span><input required type="number" min="0" step="1" value={price} onChange={e => setPrice(e.target.value)} placeholder="7500"/></label>
         <label className="admin-form-field"><span>Category</span><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose a category</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label className="admin-form-field"><span>Visibility</span><select value={status} onChange={e => setStatus(e.target.value as "draft" | "published")}><option value="draft">Draft · Hidden from website</option><option value="published">Published · Visible on website</option></select></label>
+        {catalogueType === "product" && <label className="admin-form-field admin-hero-toggle"><span>Homepage placement</span><span className="admin-hero-checkbox"><input type="checkbox" checked={isHero} onChange={e => setIsHero(e.target.checked)}/><span><b>Feature as a hero product</b><small>Show this product in the homepage hero banner when published.</small></span></span></label>}
         <label className="admin-form-field wide"><span>Description</span><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder="A concise description of the hamper and its details."/></label>
         <label className="admin-form-field wide"><span>Product images · JPG, PNG or WebP · Up to 5 MB each</span><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setImages(Array.from(e.target.files || []))}/><small>{images.length ? images.map(f => f.name).join(", ") : "Select one or more images to upload to Supabase Storage."}</small></label>
       </div><div className="admin-actions"><button type="button" className="button button-outline" onClick={clearEditor}>Clear</button><button type="submit" className="button" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : catalogueType === "hamper" ? "Save hamper" : "Save catalogue item"}</button></div></form></div>}
