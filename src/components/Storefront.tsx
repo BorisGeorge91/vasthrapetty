@@ -495,7 +495,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [],
         {!products.some(item=>item.isHero) && <div className="hero-showcase-empty">Our featured collection is being prepared. Explore the collection below.</div>}
       </div>
     </section>
-    {testimonials.length>0 && <section className="testimonial-ribbon" aria-label="Customer testimonials"><div className="eyebrow">Kind words from our customers</div><div className="testimonial-track">{testimonials.map(item=><article className="testimonial-item" key={item.id}>{item.imageUrl?<Image src={item.imageUrl} alt="" width={48} height={48} unoptimized/>:null}<div><p>“{item.quote}”</p><strong>{item.customerName}</strong></div></article>)}</div></section>
+    {testimonials.length>0 && <section className="testimonial-ribbon" aria-label="Customer testimonials"><div className="eyebrow">Kind words from our customers</div><div className="testimonial-track">{testimonials.map(item=><article className="testimonial-item" key={item.id}>{item.imageUrl?<Image src={item.imageUrl} alt="" width={48} height={48} unoptimized/>:null}<div><p>“{item.quote}”</p><strong>{item.customerName}</strong></div></article>)}</div></section>}
     <section className="section" id="collection">
       <div className="section-heading"><div className="eyebrow">The collection</div><h2>How would you like<br/><em>to make someone feel special?</em></h2><p>Start by choosing the kind of hamper you'd like to create.</p></div>
       {!catalogueChoice ? <div className="catalogue-choice-grid">
