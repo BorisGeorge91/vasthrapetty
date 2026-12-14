@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import StoreProductCard from "@/components/StoreProductCard";
+import CartActionControl from "@/components/CartActionControl";
 import TestimonialsRibbon, { type CustomerTestimonial } from "@/components/TestimonialsRibbon";
 
 type Product = {
@@ -25,6 +26,14 @@ type Product = {
 type CuratedHamper = { id: string; name: string; description: string | null; price: number; salePrice?: number | null; currency: string; imageUrl: string | null; contents: string[] };
 function effectivePrice(price: number, salePrice?: number | null) {
   return salePrice != null && salePrice > 0 && salePrice < price ? salePrice : price;
+}
+function PriceDisplay({ price, salePrice, className = "product-price" }: { price: number; salePrice?: number | null; className?: string }) {
+  const discounted = salePrice != null && salePrice > 0 && salePrice < price;
+  const percentOff = discounted ? Math.round((1 - salePrice / price) * 100) : 0;
+  return <div className={className}>
+    <span className="current-price">₹{effectivePrice(price, salePrice).toLocaleString("en-IN")}</span>
+    {discounted && <span className="price-mrp">M.R.P.: <s>₹{price.toLocaleString("en-IN")}</s> <b>({percentOff}% off)</b></span>}
+  </div>;
 }
 type CartLine = { productId: string; quantity: number; hamperId?: string };
 type GiftPackageDraft = {
@@ -597,12 +606,18 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
           <div className="custom-builder-layout"><div className="custom-builder-products">
           <h3>Choose your products</h3>
           <p className="catalogue-intro">Choose the products and add-ons for your hamper. Your hamper preview updates as you add each item.</p>
-          {products.length ? <div className="product-grid">{products.map(product=><StoreProductCard key={product.id} name={product.name} href={`/item/product/${product.id}`} imageUrl={product.imageUrl} price={Number(product.price)} salePrice={product.salePrice} eyebrow={product.categoryName||"The collection"} quantity={hamperDraft.find(line=>line.productId===product.id)?.quantity||0} addLabel="Add to hamper" statusLabel="In your hamper" onAdd={()=>addToHamperDraft(product.id)} onRemoveOne={()=>updateHamperDraftQuantity(product.id,(hamperDraft.find(line=>line.productId===product.id)?.quantity||0)-1)}/>)}</div> : <div className="empty-catalogue">Our collection is being thoughtfully prepared. Please enquire to begin a bespoke hamper.</div>}
+          {products.length ? <div className="product-grid">{products.map(product=><article className="product-card" key={product.id}>
+            <div className="product-image"><Link href={`/item/product/${product.id}`} aria-label={`View ${product.name}`}>{product.imageUrl?<Image src={product.imageUrl} alt={product.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{product.name}</div>}</Link></div>
+            <div className="product-info"><h3>{product.name}</h3><PriceDisplay price={Number(product.price)} salePrice={product.salePrice}/><CartActionControl name={product.name} price={effectivePrice(Number(product.price),product.salePrice)} quantity={hamperDraft.find(line=>line.productId===product.id)?.quantity||0} addLabel="Add to hamper" statusLabel="In your hamper" onAdd={()=>addToHamperDraft(product.id)} onRemoveOne={()=>updateHamperDraftQuantity(product.id,(hamperDraft.find(line=>line.productId===product.id)?.quantity||0)-1)}/></div>
+          </article>)}</div> : <div className="empty-catalogue">Our collection is being thoughtfully prepared. Please enquire to begin a bespoke hamper.</div>}
           {addons.length>0 && <div className="custom-addon-catalogue">
             <div className="eyebrow">The finishing touches</div><h3>Add-ons</h3><p className="catalogue-intro">Discover the little extras that make a gift more personal. You can choose add-ons for each recipient when you personalise your hamper.</p>
-            <div className="product-grid">{addons.map(item=><StoreProductCard key={item.id} name={item.name} href={`/item/addon/${item.id}`} imageUrl={item.imageUrl} price={Number(item.price)} salePrice={item.salePrice} eyebrow="Optional add-on" quantity={hamperDraft.find(line=>line.productId===item.id)?.quantity||0} addLabel="Add to hamper" statusLabel="In your hamper" onAdd={()=>addToHamperDraft(item.id)} onRemoveOne={()=>updateHamperDraftQuantity(item.id,(hamperDraft.find(line=>line.productId===item.id)?.quantity||0)-1)}/>)}</div>
+            <div className="product-grid">{addons.map(item=><article className="product-card" key={item.id}>
+              <div className="product-image"><Link href={`/item/addon/${item.id}`} aria-label={`View ${item.name}`}>{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</Link></div>
+              <div className="product-info"><h3>{item.name}</h3><PriceDisplay price={Number(item.price)} salePrice={item.salePrice}/><CartActionControl name={item.name} price={effectivePrice(Number(item.price),item.salePrice)} quantity={hamperDraft.find(line=>line.productId===item.id)?.quantity||0} addLabel="Add to hamper" statusLabel="In your hamper" onAdd={()=>addToHamperDraft(item.id)} onRemoveOne={()=>updateHamperDraftQuantity(item.id,(hamperDraft.find(line=>line.productId===item.id)?.quantity||0)-1)}/></div>
+            </article>)}</div>
           </div>}
-          </div><aside className="hamper-builder-summary">
+                    </div><aside className="hamper-builder-summary">
             <div className="hamper-builder-heading"><div><div className="eyebrow">Your selection</div><h4>Your hamper</h4></div><span className="hamper-builder-count">{hamperDraft.reduce((sum,line)=>sum+line.quantity,0)} items</span></div>
             <div className="hamper-live-preview"><div className="hamper-preview-copy"><span className="eyebrow">A gift taking shape</span><strong>{hamperDraft.length ? "Look what you’re putting together" : "Your story starts here"}</strong><span>{hamperDraft.length ? "Every choice appears in your hamper as you build it." : "Choose something from the collection and watch your hamper come to life."}</span></div><div className="hamper-preview-stage"><div className="brand-hamper-box" data-filled={hamperDraft.reduce((sum,line)=>sum+line.quantity,0)>0}><div className="brand-hamper-lid"></div><div className="brand-hamper-tissue"></div><div className="brand-hamper-fill">{Array.from({length:Math.min(4,hamperDraft.reduce((sum,line)=>sum+line.quantity,0))},(_,index)=><span className="brand-hamper-item" key={index}/>)}</div><div className="brand-hamper-front"><span>V</span></div></div><div className="brand-hamper-caption">{hamperDraft.reduce((sum,line)=>sum+line.quantity,0)} thoughtfully chosen pieces</div></div></div>
             {hamperDraft.length>0 ? <div className="hamper-builder-lines">{hamperDraft.map(line=>{const item=[...products,...addons].find(product=>product.id===line.productId);return item?<div className="hamper-builder-line" key={line.productId}><div className="hamper-builder-item"><span>{item.name}</span><small>₹{effectivePrice(Number(item.price),item.salePrice).toLocaleString("en-IN")} each</small></div><div className="hamper-builder-controls"><div className="hamper-builder-quantity"><button type="button" aria-label={"Remove one "+item.name} onClick={()=>updateHamperDraftQuantity(line.productId,line.quantity-1)}>−</button><span>{line.quantity}</span><button type="button" aria-label={"Add one "+item.name} onClick={()=>updateHamperDraftQuantity(line.productId,line.quantity+1)} disabled={line.quantity>=20}>＋</button></div><button type="button" className="hamper-builder-remove" onClick={()=>updateHamperDraftQuantity(line.productId,0)}>Remove</button></div><strong className="hamper-builder-subtotal">₹{(effectivePrice(Number(item.price),item.salePrice)*line.quantity).toLocaleString("en-IN")}</strong></div>:null;})}</div> : <p className="hamper-builder-empty">Your hamper is empty. Add products or finishing touches from the collection above.</p>}
