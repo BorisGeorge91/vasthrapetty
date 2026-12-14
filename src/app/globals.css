@@ -1506,3 +1506,30 @@ input,textarea,select{accent-color:var(--taupe)}
     scroll-snap-align:start;
   }
 }
+
+
+/* Custom hamper product chooser: the previous 150% rule only ran below 760px.
+   This layout switches to a single-column builder at 900px, so apply the wider
+   two-card product track throughout that same tablet/mobile breakpoint. */
+@media(max-width:900px){
+  #collection .custom-builder-products{
+    width:100% !important;
+    min-width:0 !important;
+    overflow:visible !important;
+  }
+  #collection .custom-builder-products > .product-grid{
+    display:grid !important;
+    width:150% !important;
+    max-width:none !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:18px !important;
+    overflow:visible !important;
+  }
+  #collection .custom-builder-products > .product-grid > .store-product-card{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    transform:none !important;
+    margin:0 !important;
+  }
+}
