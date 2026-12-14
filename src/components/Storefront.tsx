@@ -177,6 +177,7 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
   const [useSharedDeliveryAddress,setUseSharedDeliveryAddress] = useState(true);
   const [sharedDelivery,setSharedDelivery] = useState({ address:"", postcode:"", lat:null as number|null, lon:null as number|null, instructions:"" });
   const [cartReady,setCartReady] = useState(false);
+  const [activeHamperId,setActiveHamperId] = useState("");
   const [addressBusy,setAddressBusy] = useState(false);
   const [addressError,setAddressError] = useState("");
   const addressSessionToken = useRef<string | null>(null);
@@ -266,6 +267,7 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
         if (Array.isArray(parsed)) setCart(parsed.filter((line): line is CartLine => line && typeof line.productId === "string" && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 20));
       }
     } catch { localStorage.removeItem("vasthrapetty-cart"); }
+    setActiveHamperId(localStorage.getItem("vasthrapetty-pdp-hamper-id") || "");
     setCartReady(true);
   }, []);
   useEffect(() => {
@@ -433,6 +435,28 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
       return current.filter((_, lineIndex) => lineIndex !== index);
     });
   }
+  function changeCartHamperQuantity(productId: string, delta: number) {
+    let hamperId = localStorage.getItem("vasthrapetty-pdp-hamper-id");
+    if (!hamperId) {
+      hamperId = crypto.randomUUID();
+      localStorage.setItem("vasthrapetty-pdp-hamper-id", hamperId);
+    }
+    setActiveHamperId(hamperId);
+    setCart(current => {
+      const matching = current.filter(line => line.productId === productId && line.hamperId === hamperId);
+      const quantity = matching.reduce((sum, line) => sum + line.quantity, 0);
+      if (delta > 0) {
+        if (quantity >= 20) return current;
+        const index = current.findIndex(line => line.productId === productId && line.hamperId === hamperId);
+        if (index >= 0) return current.map((line, lineIndex) => lineIndex === index ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
+        return [...current, { productId, quantity: 1, hamperId: hamperId! }];
+      }
+      const index = current.findLastIndex(line => line.productId === productId && line.hamperId === hamperId);
+      if (index < 0) return current;
+      if (current[index].quantity > 1) return current.map((line, lineIndex) => lineIndex === index ? { ...line, quantity: line.quantity - 1 } : line);
+      return current.filter((_, lineIndex) => lineIndex !== index);
+    });
+  }
   function addToHamperDraft(productId: string) {
     setHamperDraft(current => {
       const existing = current.find(line => line.productId === productId);
@@ -545,7 +569,7 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
       {heroProducts.length > 0 && <div className="hero-products-section">
         <div className={`hero-products-grid hero-products-count-${Math.min(heroProducts.length, 10)}`}>{heroProducts.map(product => <article className="hero-product-card" key={product.id}>
           <Link href={product.isCuratedHamper ? `/item/hamper/${product.id.replace("curated-hamper:","")}` : `/item/${product.catalogueType || "product"}/${product.id}`} className="hero-product-image" aria-label={`View ${product.name}`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}{(product.heroBadgeLabel || product.heroBadgeSubtitle || product.heroCountdownAt) ? <span className="hero-product-sticker">{product.heroBadgeLabel ? <strong>{product.heroBadgeLabel}</strong> : null}{product.heroBadgeSubtitle ? <small>{product.heroBadgeSubtitle}</small> : null}{product.heroCountdownAt ? <HeroCountdown target={product.heroCountdownAt}/> : null}</span> : null}</Link>
-          <div className="hero-product-info"><div className="eyebrow">{product.categoryName || "Featured selection"}</div><h2>{product.name}</h2><PriceDisplay price={Number(product.price)} salePrice={product.salePrice} className="hero-product-price"/><CartActionControl name={product.name} price={effectivePrice(Number(product.price),product.salePrice)} quantity={cart.filter(line=>line.productId===product.id).reduce((sum,line)=>sum+line.quantity,0)} addLabel={product.isCuratedHamper||product.id.startsWith("curated-hamper:")?"Add to cart":"Add to hamper"} statusLabel={product.isCuratedHamper||product.id.startsWith("curated-hamper:")?"In your shopping bag":"In your hamper"} onAdd={()=>addToCart(product.id)} onRemoveOne={()=>removeOneFromCart(product.id)}/></div>
+          <div className="hero-product-info"><div className="eyebrow">{product.categoryName || "Featured selection"}</div><h2>{product.name}</h2><PriceDisplay price={Number(product.price)} salePrice={product.salePrice} className="hero-product-price"/><CartActionControl name={product.name} price={effectivePrice(Number(product.price),product.salePrice)} quantity={cart.filter(line=>line.productId===product.id&&(product.isCuratedHamper||product.id.startsWith("curated-hamper:")||line.hamperId===activeHamperId)).reduce((sum,line)=>sum+line.quantity,0)} addLabel={product.isCuratedHamper||product.id.startsWith("curated-hamper:")?"Add to cart":"Add to hamper"} statusLabel={product.isCuratedHamper||product.id.startsWith("curated-hamper:")?"In your shopping bag":"In your hamper"} onAdd={()=>product.isCuratedHamper||product.id.startsWith("curated-hamper:")?addToCart(product.id):changeCartHamperQuantity(product.id,1)} onRemoveOne={()=>product.isCuratedHamper||product.id.startsWith("curated-hamper:")?removeOneFromCart(product.id):changeCartHamperQuantity(product.id,-1)}/></div>
         </article>)}</div>
       </div>}
       <div className="hero-film-panel"><video className="hero-video-media" autoPlay muted loop playsInline preload="metadata" aria-label="Vasthrapetty collection film"><source src="/videos/vasthrapetty-hero.mp4" type="video/mp4"/>Your browser does not support HTML5 video.</video></div>
