@@ -17,11 +17,25 @@ type ProductRow = {
   hero_countdown_at: string | null;
   product_images: { storage_path: string; display_order: number }[];
 };
+
 type CuratedHamperRow = {
-  id: string; name: string; description: string | null; price: number; sale_price: number | null; currency: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null;
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  sale_price: number | null;
+  currency: string;
+  is_hero: boolean;
+  hero_sort_order: number;
+  hero_badge_label: string | null;
+  hero_badge_subtitle: string | null;
   hero_countdown_at: string | null;
   curated_hamper_images: { storage_path: string; display_order: number }[];
-  curated_hamper_components: { component_type: "product" | "addon"; quantity: number; products: { name: string } | null }[];
+  curated_hamper_components: {
+    component_type: "product" | "addon";
+    quantity: number;
+    products: { name: string } | null;
+  }[];
 };
 
 export default async function HomePage() {
@@ -38,21 +52,48 @@ export default async function HomePage() {
     isHero: boolean;
     heroSortOrder: number;
     heroBadgeLabel: string | null;
-    heroBadgeSubtitle: string | null; heroCountdownAt: string | null;
+    heroBadgeSubtitle: string | null;
+    heroCountdownAt: string | null;
   }[] = [];
-  let curatedHampers: { id: string; name: string; description: string | null; price: number; currency: string; imageUrl: string | null; contents: string[]; salePrice: number | null; isHero: boolean; heroSortOrder: number; heroBadgeLabel: string | null; heroBadgeSubtitle: string | null; heroCountdownAt: string | null }[] = [];
+
+  let curatedHampers: {
+    id: string;
+    name: string;
+    description: string | null;
+    price: number;
+    currency: string;
+    imageUrl: string | null;
+    contents: string[];
+    salePrice: number | null;
+    isHero: boolean;
+    heroSortOrder: number;
+    heroBadgeLabel: string | null;
+    heroBadgeSubtitle: string | null;
+    heroCountdownAt: string | null;
+  }[] = [];
 
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
     try {
       const supabase = await createSupabaseServerClient();
-      const { data, error } = await supabase
-        .from("products")
-        .select("id,name,description,price,sale_price,currency,catalogue_type,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,categories(name),product_images(storage_path,display_order)")
-        .eq("status", "published")
-        .order("created_at", { ascending: false });
 
-      if (!error && data) {
-        products = (data as unknown as ProductRow[]).map((product) => {
+      // Load each catalogue independently: a failure in one must not hide the other.
+      const [productsResult, hampersResult] = await Promise.all([
+        supabase
+          .from("products")
+          .select("id,name,description,price,sale_price,currency,catalogue_type,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,categories(name),product_images(storage_path,display_order)")
+          .eq("status", "published")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("curated_hampers")
+          .select("id,name,description,price,sale_price,currency,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
+          .eq("status", "published")
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (productsResult.error) {
+        console.error("Could not load published products:", productsResult.error.message);
+      } else {
+        products = (productsResult.data as unknown as ProductRow[]).map((product) => {
           const firstImage = [...(product.product_images || [])]
             .sort((a, b) => a.display_order - b.display_order)[0];
           const imageUrl = firstImage
@@ -76,24 +117,38 @@ export default async function HomePage() {
             heroCountdownAt: product.hero_countdown_at,
           };
         });
-        const { data: hamperData, error: hamperError } = await supabase
-          .from("curated_hampers")
-          .select("id,name,description,price,sale_price,currency,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
-          .eq("status", "published")
-          .order("created_at", { ascending: false });
-        if (!hamperError && hamperData) {
-          curatedHampers = (hamperData as unknown as CuratedHamperRow[]).map((hamper) => {
-            const firstImage = [...(hamper.curated_hamper_images || [])].sort((a,b)=>a.display_order-b.display_order)[0];
-            const imageUrl = firstImage ? supabase.storage.from("product-images").getPublicUrl(firstImage.storage_path).data.publicUrl : null;
-            const contents = (hamper.curated_hamper_components || []).map(component => {
-              const name = component.products?.name || "Catalogue item";
-              return component.quantity > 1 ? name + " × " + component.quantity : name;
-            });
-            return { id: hamper.id, name: hamper.name, description: hamper.description, price: Number(hamper.price), salePrice: hamper.sale_price == null ? null : Number(hamper.sale_price), currency: hamper.currency || "INR", imageUrl, contents, isHero: hamper.is_hero, heroSortOrder: hamper.hero_sort_order || 0, heroBadgeLabel: hamper.hero_badge_label, heroBadgeSubtitle: hamper.hero_badge_subtitle, heroCountdownAt: hamper.hero_countdown_at };
+      }
+
+      if (hampersResult.error) {
+        console.error("Could not load published curated hampers:", hampersResult.error.message);
+      } else {
+        curatedHampers = (hampersResult.data as unknown as CuratedHamperRow[]).map((hamper) => {
+          const firstImage = [...(hamper.curated_hamper_images || [])]
+            .sort((a, b) => a.display_order - b.display_order)[0];
+          const imageUrl = firstImage
+            ? supabase.storage.from("product-images").getPublicUrl(firstImage.storage_path).data.publicUrl
+            : null;
+          const contents = (hamper.curated_hamper_components || []).map((component) => {
+            const name = component.products?.name || "Catalogue item";
+            return component.quantity > 1 ? name + " × " + component.quantity : name;
           });
-        }
-      } else if (error) {
-        console.error("Could not load published catalogue:", error.message);
+
+          return {
+            id: hamper.id,
+            name: hamper.name,
+            description: hamper.description,
+            price: Number(hamper.price),
+            salePrice: hamper.sale_price == null ? null : Number(hamper.sale_price),
+            currency: hamper.currency || "INR",
+            imageUrl,
+            contents,
+            isHero: hamper.is_hero,
+            heroSortOrder: hamper.hero_sort_order || 0,
+            heroBadgeLabel: hamper.hero_badge_label,
+            heroBadgeSubtitle: hamper.hero_badge_subtitle,
+            heroCountdownAt: hamper.hero_countdown_at,
+          };
+        });
       }
     } catch (error) {
       console.error("Storefront catalogue configuration error:", error);
@@ -101,8 +156,34 @@ export default async function HomePage() {
   }
 
   const heroProducts = [
-    ...products.filter(item => item.isHero),
-    ...curatedHampers.filter(item => item.isHero).map(item => ({ id: "curated-hamper:" + item.id, name: item.name, description: item.description, price: item.price, salePrice: item.salePrice, currency: item.currency, categoryName: "Curated hamper", imageUrl: item.imageUrl, catalogueType: "product" as const, isHero: true, heroSortOrder: item.heroSortOrder, isCuratedHamper: true, heroBadgeLabel: item.heroBadgeLabel, heroBadgeSubtitle: item.heroBadgeSubtitle, heroCountdownAt: item.heroCountdownAt })),
+    ...products.filter((item) => item.isHero),
+    ...curatedHampers
+      .filter((item) => item.isHero)
+      .map((item) => ({
+        id: "curated-hamper:" + item.id,
+        name: item.name,
+        description: item.description,
+        price: item.price,
+        salePrice: item.salePrice,
+        currency: item.currency,
+        categoryName: "Curated hamper",
+        imageUrl: item.imageUrl,
+        catalogueType: "product" as const,
+        isHero: true,
+        heroSortOrder: item.heroSortOrder,
+        isCuratedHamper: true,
+        heroBadgeLabel: item.heroBadgeLabel,
+        heroBadgeSubtitle: item.heroBadgeSubtitle,
+        heroCountdownAt: item.heroCountdownAt,
+      })),
   ].sort((a, b) => a.heroSortOrder - b.heroSortOrder);
-  return <Storefront heroProducts={heroProducts} products={products.filter(item => item.catalogueType === "product")} addons={products.filter(item => item.catalogueType === "addon")} curatedHampers={curatedHampers} />;
+
+  return (
+    <Storefront
+      heroProducts={heroProducts}
+      products={products.filter((item) => item.catalogueType === "product")}
+      addons={products.filter((item) => item.catalogueType === "addon")}
+      curatedHampers={curatedHampers}
+    />
+  );
 }
