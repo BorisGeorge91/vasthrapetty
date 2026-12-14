@@ -1488,3 +1488,84 @@ input,textarea,select{accent-color:var(--taupe)}
 @media(max-width:480px){
   #collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:9px !important}
 }
+
+
+/* Custom hamper builder: restore its own full-width two-column product grid.
+   Do not inherit the six-column storefront catalogue sizing or card constraints. */
+@media(max-width:900px){
+  #collection .custom-builder-layout{
+    display:flex !important;
+    flex-direction:column !important;
+    width:100% !important;
+    max-width:none !important;
+    gap:24px !important;
+  }
+  #collection .custom-builder-products{
+    display:block !important;
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+    flex:0 0 auto !important;
+  }
+  #collection .custom-builder-products > .product-grid,
+  #collection .custom-addon-catalogue > .product-grid{
+    display:grid !important;
+    width:100% !important;
+    max-width:none !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:18px !important;
+  }
+  #collection .custom-builder-products .product-card,
+  #collection .custom-addon-catalogue .product-card{
+    display:flex !important;
+    flex-direction:column !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    height:auto !important;
+    min-height:0 !important;
+    grid-template-columns:none !important;
+    transform:none !important;
+    margin:0 !important;
+  }
+  #collection .custom-builder-products .product-image,
+  #collection .custom-addon-catalogue .product-image{
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    aspect-ratio:1 / 1.08 !important;
+  }
+  #collection .custom-builder-products .product-info,
+  #collection .custom-addon-catalogue .product-info{
+    width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+    padding:12px !important;
+  }
+  #collection .custom-builder-products .product-info h3,
+  #collection .custom-addon-catalogue .product-info h3{
+    font-size:clamp(16px,4vw,21px) !important;
+    line-height:1.2 !important;
+    overflow-wrap:normal !important;
+    word-break:normal !important;
+  }
+  #collection .custom-builder-products .product-info .cart-action-control,
+  #collection .custom-addon-catalogue .product-info .cart-action-control,
+  #collection .custom-builder-products .product-info button,
+  #collection .custom-addon-catalogue .product-info button{
+    width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  #collection .hamper-builder-summary{
+    width:100% !important;
+    order:2 !important;
+  }
+}
+@media(max-width:480px){
+  #collection .custom-builder-products > .product-grid,
+  #collection .custom-addon-catalogue > .product-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:12px !important;
+  }
+}
