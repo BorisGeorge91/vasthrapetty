@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import styles from "./TestimonialsRibbon.module.css";
 
 export type CustomerTestimonial = {
   id: string;
@@ -13,11 +14,11 @@ export type CustomerTestimonial = {
 
 export default function TestimonialsRibbon({ testimonials = [] }: { testimonials?: CustomerTestimonial[] }) {
   const [start, setStart] = useState(0);
-  const [visibleCount, setVisibleCount] = useState(3);
+  const [visibleCount, setVisibleCount] = useState(4);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 900px)");
-    const update = () => setVisibleCount(desktop.matches ? 3 : 2);
+    const update = () => setVisibleCount(desktop.matches ? 4 : 2);
     update();
     desktop.addEventListener("change", update);
     return () => desktop.removeEventListener("change", update);
@@ -40,11 +41,7 @@ export default function TestimonialsRibbon({ testimonials = [] }: { testimonials
   const move = (direction: number) => setStart(current => (current + direction * visibleCount + testimonials.length) % testimonials.length);
 
   return <section className="testimonials-ribbon" aria-label="Customer testimonials">
-    <div className="testimonials-ribbon-inner">
-      <div className="testimonials-ribbon-heading">
-        <span className="eyebrow">Demo content</span>
-        <strong>Sample testimonials</strong>
-      </div>
+    <div className={`testimonials-ribbon-inner ${styles.ribbonInner}`}>
       <div className="testimonials-ribbon-items" aria-live="polite" aria-atomic="true">
         {visible.map(item => <article className="testimonial-ribbon-card" key={item.id}>
           <div className="testimonial-ribbon-photo">
