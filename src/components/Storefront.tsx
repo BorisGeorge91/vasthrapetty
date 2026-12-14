@@ -26,14 +26,6 @@ type CuratedHamper = { id: string; name: string; description: string | null; pri
 function effectivePrice(price: number, salePrice?: number | null) {
   return salePrice != null && salePrice > 0 && salePrice < price ? salePrice : price;
 }
-function PriceDisplay({ price, salePrice, className = "product-price" }: { price: number; salePrice?: number | null; className?: string }) {
-  const discounted = salePrice != null && salePrice > 0 && salePrice < price;
-  const percentOff = discounted ? Math.round((1 - salePrice / price) * 100) : 0;
-  return <div className={className}>
-    <span className="current-price">₹{effectivePrice(price, salePrice).toLocaleString("en-IN")}</span>
-    {discounted && <span className="price-mrp">M.R.P.: <s>₹{price.toLocaleString("en-IN")}</s> <b>({percentOff}% off)</b></span>}
-  </div>;
-}
 type CartLine = { productId: string; quantity: number; hamperId?: string };
 type GiftPackageDraft = {
   id: string;
