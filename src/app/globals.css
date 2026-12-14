@@ -1151,3 +1151,41 @@ input,textarea,select{accent-color:var(--taupe)}
 #collection .product-info .cart-action-control .pdp-quantity-summary{gap:6px;font-size:8px}
 .hero-product-info .cart-action-control .pdp-quantity-summary b,
 #collection .product-info .cart-action-control .pdp-quantity-summary b{font-size:10px}
+
+
+/* Customer testimonials ribbon */
+.testimonials-ribbon{background:#eee8df;border-bottom:1px solid #d8d0c6;color:var(--taupe);padding:13px 30px}
+.testimonials-ribbon-inner{max-width:1220px;margin:0 auto;display:grid;grid-template-columns:165px minmax(0,1fr) auto;align-items:center;gap:22px}
+.testimonials-ribbon-heading{display:flex;flex-direction:column;gap:3px}
+.testimonials-ribbon-heading .eyebrow{font-size:7px;letter-spacing:.2em}
+.testimonials-ribbon-heading strong{font:500 19px/1.1 var(--display);white-space:nowrap}
+.testimonials-ribbon-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;min-width:0}
+.testimonial-ribbon-card{display:flex;align-items:center;gap:11px;min-width:0;padding:2px 12px;border-left:1px solid #d2c8bb}
+.testimonial-ribbon-photo{width:43px;height:43px;flex:0 0 43px;border-radius:50%;overflow:hidden;background:#d7cabc;display:grid;place-items:center;color:var(--taupe);font:500 16px var(--display)}
+.testimonial-ribbon-photo img{width:100%;height:100%;object-fit:cover}
+.testimonial-ribbon-copy{min-width:0}
+.testimonial-ribbon-copy p{font:italic 13px/1.3 var(--display);color:#514b43;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.testimonial-ribbon-copy b{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:#817568}
+.testimonials-ribbon-controls{display:flex;align-items:center;gap:7px}
+.testimonials-ribbon-controls button{width:25px;height:25px;border:1px solid #c7bdae;background:transparent;color:var(--taupe);font-size:18px;line-height:1}
+.testimonials-ribbon-controls button:hover{background:var(--taupe);color:var(--ivory)}
+.testimonials-ribbon-controls span{font-size:8px;color:#817568;white-space:nowrap}
+@media(max-width:899px){.testimonials-ribbon-inner{grid-template-columns:135px minmax(0,1fr) auto;gap:10px}.testimonials-ribbon-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.testimonial-ribbon-card:nth-child(n+3){display:none}.testimonial-ribbon-card{padding:2px 7px;gap:8px}.testimonial-ribbon-photo{width:36px;height:36px;flex-basis:36px}.testimonial-ribbon-copy p{font-size:12px}}
+@media(max-width:600px){.testimonials-ribbon{padding:10px 13px}.testimonials-ribbon-inner{grid-template-columns:minmax(0,1fr) auto;gap:8px}.testimonials-ribbon-heading{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:8px}.testimonials-ribbon-heading strong{font-size:16px}.testimonials-ribbon-items{grid-column:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.testimonial-ribbon-card{border-left:0;padding:0 4px}.testimonial-ribbon-photo{width:30px;height:30px;flex-basis:30px}.testimonial-ribbon-copy p{font-size:11px;-webkit-line-clamp:2}.testimonial-ribbon-copy b{font-size:7px}.testimonials-ribbon-controls{grid-column:2;grid-row:2;gap:4px}.testimonials-ribbon-controls button{width:22px;height:22px}}
+/* Admin testimonial management */
+.admin-testimonials-layout{display:grid;gap:22px}
+.admin-testimonial-form{display:grid;gap:12px}
+.admin-testimonial-list{display:grid}
+.admin-testimonial-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:15px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.admin-testimonial-row>img,.admin-testimonial-avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;background:var(--sand);display:grid;place-items:center;color:var(--taupe);font:24px var(--display)}
+.admin-testimonial-details{min-width:0}
+.admin-testimonial-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-testimonial-title>b{font:500 19px var(--display);color:var(--taupe)}
+.admin-testimonial-status{font-size:8px;text-transform:uppercase;letter-spacing:.1em;padding:4px 7px;background:#eee8df;color:#756c61}
+.admin-testimonial-status.published{background:#e7eee7;color:#426047}
+.admin-testimonial-details p{font-size:10px;line-height:1.7;color:#6b645b;margin:5px 0}
+.admin-testimonial-details small,.admin-testimonial-note{font-size:9px;color:#81786d;line-height:1.6}
+.admin-testimonial-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.admin-testimonial-actions .button{padding:9px 11px;font-size:8px}
+.admin-testimonial-note{margin-top:18px}
+@media(max-width:760px){.admin-testimonial-row{grid-template-columns:48px minmax(0,1fr)}.admin-testimonial-row>img,.admin-testimonial-avatar{width:48px;height:48px}.admin-testimonial-actions{grid-column:2}.admin-testimonial-actions .button{padding:8px 9px}}
