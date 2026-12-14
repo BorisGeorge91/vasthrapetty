@@ -1,0 +1,32 @@
+.ribbonInner {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+}
+
+.ribbonInner :global(.testimonials-ribbon-heading) {
+  display: none !important;
+}
+
+.ribbonInner :global(.testimonials-ribbon-items) {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+@media (max-width: 899px) {
+  .ribbonInner :global(.testimonials-ribbon-items) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .ribbonInner {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+
+  .ribbonInner :global(.testimonials-ribbon-items) {
+    grid-column: 1;
+  }
+
+  .ribbonInner :global(.testimonials-ribbon-controls) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
