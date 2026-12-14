@@ -494,11 +494,11 @@ export default function AdminDashboard() {
 
   return <main className="admin-page">
     <aside className="admin-sidebar"><div className="admin-side-brand">VASTHRAPETTY</div><div className="admin-side-label">WORKSPACE</div>
-      {["overview", "products", "add", "enquiries"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "enquiries" ? "Enquiries" : "Overview"}</button>)}
+      {["overview", "products", "add", "enquiries", "testimonials"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "enquiries" ? "Enquiries" : item === "testimonials" ? "Testimonials" : "Overview"}</button>)}
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
     <section className="admin-main">
-      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "enquiries" ? "Customer enquiries" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
+      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "enquiries" ? "Customer enquiries" : tab === "testimonials" ? "Customer testimonials" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
       {message && <div className="admin-toast">{message}</div>}{error && <div className="admin-error">{error}</div>}
       {tab === "overview" && <div className="admin-overview">
         <div className="admin-section-kicker">BUSINESS SNAPSHOT</div>
@@ -551,6 +551,32 @@ export default function AdminDashboard() {
         <label className="admin-form-field wide"><span>Description</span><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder="A concise description of the hamper and its details."/></label>
         <label className="admin-form-field wide"><span>Product images · JPG, PNG or WebP · Up to 5 MB each</span><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setImages(Array.from(e.target.files || []))}/><small>{images.length ? images.map(f => f.name).join(", ") : "Select one or more images to upload to Supabase Storage."}</small></label>
       </div><div className="admin-actions"><button type="button" className="button button-outline" onClick={clearEditor}>Clear</button><button type="submit" className="button" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : catalogueType === "hamper" ? "Save hamper" : "Save catalogue item"}</button></div></form></div>}
+      {tab === "testimonials" && <div className="admin-testimonials-layout">
+        <section className="admin-panel">
+          <div className="admin-panel-heading"><div><h2>{editingTestimonialId ? "Edit testimonial" : "Add a testimonial"}</h2><p>Customer name, their words and an optional portrait. New entries are saved as drafts.</p></div></div>
+          <form onSubmit={saveTestimonial} className="admin-testimonial-form">
+            <label className="admin-form-field"><span>Customer name *</span><input required maxLength={80} value={testimonialName} onChange={e=>setTestimonialName(e.target.value)} placeholder="e.g. Ananya Rao"/></label>
+            <label className="admin-form-field"><span>Testimonial *</span><textarea required maxLength={420} rows={4} value={testimonialQuote} onChange={e=>setTestimonialQuote(e.target.value)} placeholder="What did the customer say about their experience?"/></label>
+            <div className="admin-form-grid">
+              <label className="admin-form-field"><span>Customer picture · JPG, PNG or WebP · up to 5 MB</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setTestimonialImage(e.target.files?.[0] || null)}/><small>{testimonialImage ? testimonialImage.name : testimonialImagePath ? "Current picture will be retained unless replaced." : "Optional portrait."}</small></label>
+              <label className="admin-form-field"><span>Display order</span><input type="number" min="0" step="1" value={testimonialOrder} onChange={e=>setTestimonialOrder(e.target.value)}/><small>Lower numbers appear first.</small></label>
+            </div>
+            <div className="admin-actions"><button type="button" className="button button-outline" onClick={clearTestimonialEditor}>Clear</button><button type="submit" className="button" disabled={savingTestimonial}>{savingTestimonial ? "Saving…" : editingTestimonialId ? "Save changes" : "Save as draft"}</button></div>
+          </form>
+        </section>
+        <section className="admin-panel">
+          <div className="admin-panel-heading"><div><h2>All testimonials</h2><p>{testimonials.filter(item=>item.is_published).length} published · {testimonials.length} total</p></div></div>
+          {testimonials.length ? <div className="admin-testimonial-list">{testimonials.map(item=>{
+            const imageUrl = item.image_path ? item.image_path.startsWith("http") ? item.image_path : db?.storage.from("product-images").getPublicUrl(item.image_path).data.publicUrl : null;
+            return <article className="admin-testimonial-row" key={item.id}>
+              {imageUrl ? <Image src={imageUrl} alt={item.customer_name} width={64} height={64} unoptimized/> : <div className="admin-testimonial-avatar">{item.customer_name.slice(0,1).toUpperCase()}</div>}
+              <div className="admin-testimonial-details"><div className="admin-testimonial-title"><b>{item.customer_name}</b><span className={item.is_published ? "admin-testimonial-status published" : "admin-testimonial-status"}>{item.is_published ? "Published" : "Draft"}</span></div><p>“{item.quote}”</p><small>Display order: {item.display_order}</small></div>
+              <div className="admin-testimonial-actions"><button type="button" className="button button-outline" onClick={()=>editTestimonial(item)}>Edit</button><button type="button" className="button button-outline" onClick={()=>toggleTestimonial(item)}>{item.is_published ? "Unpublish" : "Publish"}</button><button type="button" className="quiet-action" onClick={()=>deleteTestimonial(item)}>Delete</button></div>
+            </article>;
+          })}</div> : <p>No testimonials added yet.</p>}
+          <p className="admin-testimonial-note">The storefront only displays published testimonials. Dummy entries are illustrative placeholders, not verified customer reviews.</p>
+        </section>
+      </div>}
       {heroDialog && <div className="admin-detail-backdrop hero-placement-backdrop" role="presentation" onClick={() => !savingHero && setHeroDialog(null)}>
         <section className="admin-detail-modal hero-placement-modal" role="dialog" aria-modal="true" aria-labelledby="hero-placement-title" onClick={event => event.stopPropagation()}>
           <div className="admin-panel-heading"><div><div className="eyebrow">Homepage merchandising</div><h2 id="hero-placement-title">{heroDialog.isHero ? "Edit hero placement" : "Add to homepage hero"}</h2></div><button type="button" className="quiet-action" onClick={() => setHeroDialog(null)} disabled={savingHero}>Close ×</button></div>
