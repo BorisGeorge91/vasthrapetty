@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import CartActionControl from "@/components/CartActionControl";
+import TestimonialsRibbon, { type CustomerTestimonial } from "@/components/TestimonialsRibbon";
 
 type Product = {
   id: string;
@@ -147,7 +148,7 @@ function HeroCountdown({ target }: { target: string }) {
   return <strong className="hero-countdown-value" aria-label={"Offer ends in " + days + " days, " + hours + " hours, " + minutes + " minutes and " + seconds + " seconds"}>Ends in {days > 0 ? days + "d " : ""}{String(hours).padStart(2,"0")}:{String(minutes).padStart(2,"0")}:{String(seconds).padStart(2,"0")}</strong>;
 }
 
-export default function Storefront({ heroProducts = [], products, addons = [], curatedHampers = [] }: { heroProducts?: Product[]; products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
+export default function Storefront({ heroProducts = [], testimonials = [], products, addons = [], curatedHampers = [] }: { heroProducts?: Product[]; testimonials?: CustomerTestimonial[]; products: Product[]; addons?: Product[]; curatedHampers?: CuratedHamper[] }) {
   const [step,setStep] = useState(0);
   const [catalogueChoice,setCatalogueChoice] = useState<"curated"|"custom"|null>(null);
   useEffect(() => {
@@ -565,6 +566,7 @@ export default function Storefront({ heroProducts = [], products, addons = [], c
       <a className="brand" href="#" aria-label="Vasthrapetty home"><img className="brand-logo" src="/images/vasthrapetty-emblem.png" alt="" /><span className="brand-wordmark">VASTHRAPETTY</span></a>
       <nav><button type="button" className="cart-nav" onClick={()=>setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`}><span className="cart-nav-icon-wrap"><svg className="cart-nav-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 5h4l3.2 16.2a2 2 0 0 0 2 1.6h13.5a2 2 0 0 0 1.9-1.4L31 10H9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/><circle cx="13" cy="27" r="2" fill="currentColor"/><circle cx="25" cy="27" r="2" fill="currentColor"/></svg><span className="cart-nav-count">{cartCount}</span></span><span className="cart-nav-label">Cart</span></button><a className="nav-admin" href="/admin">Admin ↗</a></nav>
     </header>
+    <TestimonialsRibbon testimonials={testimonials}/>
     <section className="homepage-hero" aria-label="Featured products and brand film">
       {heroProducts.length > 0 && <div className="hero-products-section">
         <div className={`hero-products-grid hero-products-count-${Math.min(heroProducts.length, 10)}`}>{heroProducts.map(product => <article className="hero-product-card" key={product.id}>
