@@ -1269,3 +1269,49 @@ input,textarea,select{accent-color:var(--taupe)}
 .enquiry-facts > span{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;line-height:1.4}
 .enquiry-facts > span > b{margin-bottom:0}
 .enquiry-facts .delivery-countdown{display:block;margin:0;line-height:1.4;white-space:normal}
+
+/* Gift-curation refinement: preserve the existing hamper builder, soften its presentation. */
+#collection .hamper-builder-summary{
+  background:linear-gradient(155deg,#fbf8f2 0%,#f5efe6 100%);
+  border:1px solid rgba(125,105,81,.24);
+  box-shadow:0 10px 30px rgba(63,52,39,.055);
+}
+#collection .hamper-builder-heading{
+  padding-bottom:13px;
+  border-bottom:1px solid rgba(125,105,81,.2);
+}
+#collection .hamper-builder-heading h4{letter-spacing:-.025em}
+#collection .hamper-builder-count{
+  border:1px solid rgba(125,105,81,.28);
+  background:rgba(255,255,255,.42);
+  padding:8px 12px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  font-size:9px;
+}
+#collection .hamper-live-preview{
+  background:linear-gradient(135deg,#eee5d8 0%,#f8f4ed 58%,#e9dfd2 100%);
+  border-color:rgba(125,105,81,.18);
+  padding:18px;
+}
+#collection .hamper-preview-copy .eyebrow{letter-spacing:.2em}
+#collection .hamper-preview-copy strong{font-size:25px;line-height:1.15}
+#collection .hamper-preview-stage{min-height:220px}
+#collection .brand-hamper-box{filter:drop-shadow(0 12px 12px rgba(63,48,32,.12))}
+#collection .brand-hamper-caption{letter-spacing:.16em}
+#collection .hamper-builder-empty{padding:18px 2px;color:#81786d}
+#collection .hamper-builder-footer{border-top:1px solid rgba(125,105,81,.22);padding-top:17px;margin-top:12px}
+@media(max-width:900px){
+  /* Mobile/tablet: keep the product catalogue first and the hamper summary after it. */
+  #collection .hamper-builder-summary{grid-row:auto !important;order:2}
+  #collection .custom-builder-products{order:1}
+}
+@media(min-width:901px){
+  #collection .hamper-builder-summary{order:initial}
+  #collection .custom-builder-products{order:initial}
+}
+@media(max-width:620px){
+  #collection .hamper-builder-summary{padding:20px 16px}
+  #collection .hamper-live-preview{padding:15px;gap:10px}
+  #collection .hamper-preview-stage{min-height:190px}
+}
