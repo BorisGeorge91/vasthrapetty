@@ -7,6 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string; slug: string };
+type Testimonial = { id: string; customer_name: string; quote: string; image_path: string | null; display_order: number; is_published: boolean };
 type CuratedHamperAdmin = { id: string; name: string; description: string | null; price: number | string; sale_price: number | string | null; status: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null; hero_countdown_at: string | null; curated_hamper_images?: { storage_path: string; display_order: number }[]; curated_hamper_components?: { component_type: "product" | "addon"; product_id: string; quantity: number }[] };
 type Product = { id: string; name: string; description: string | null; price: number | string; sale_price: number | string | null; status: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null; hero_countdown_at: string | null; catalogue_type: "product" | "addon"; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
 type Payment = { id: string; enquiry_id: string; amount: number | string; currency: string; provider: string; payment_method: string | null; status: string; provider_order_id: string | null; provider_payment_id: string | null; gateway_fee: number | string | null; settlement_amount: number | string | null; refunded_amount: number | string; created_at: string; paid_at: string | null; settled_at: string | null; refunded_at: string | null };
@@ -27,6 +28,14 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState("overview");
   const [products, setProducts] = useState<Product[]>([]);
   const [curatedHampers, setCuratedHampers] = useState<CuratedHamperAdmin[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [testimonialName, setTestimonialName] = useState("");
+  const [testimonialQuote, setTestimonialQuote] = useState("");
+  const [testimonialOrder, setTestimonialOrder] = useState("0");
+  const [testimonialImage, setTestimonialImage] = useState<File | null>(null);
+  const [testimonialImagePath, setTestimonialImagePath] = useState<string | null>(null);
+  const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
+  const [savingTestimonial, setSavingTestimonial] = useState(false);
   const [hamperName, setHamperName] = useState("");
   const [hamperDescription, setHamperDescription] = useState("");
   const [hamperPrice, setHamperPrice] = useState("");
@@ -88,19 +97,21 @@ export default function AdminDashboard() {
     if (!db) return;
     if (showSpinner) setLoading(true);
     setError("");
-    const [cats, prods, hampers, enqs, pays] = await Promise.all([
+    const [cats, prods, hampers, enqs, pays, reviews] = await Promise.all([
       db.from("categories").select("id,name,slug").order("display_order"),
       db.from("products").select("id,name,description,price,sale_price,status,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,catalogue_type,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
       db.from("curated_hampers").select("id,name,description,price,status,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,product_id,quantity)").order("created_at", { ascending: false }),
       db.from("enquiries").select("id,created_at,status,order_stage,demo_payment_status,demo_payment_amount,demo_payment_attempt_count,demo_payment_updated_at,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name),gift_packages(id,package_number,hamper_type,hamper_name_snapshot,hamper_price_snapshot,recipient_name,occasion,delivery_date,delivery_address,delivery_postcode,recipient_message,delivery_instructions,preparation_status,dispatch_status,customer_confirmation_status,review_status,review_rating,gift_package_items(product_name_snapshot,unit_price_snapshot,quantity),gift_package_addons(addon_name,quantity,unit_price_snapshot))").order("created_at", { ascending: false }).limit(200),
       db.from("payments").select("id,enquiry_id,amount,currency,provider,payment_method,status,provider_order_id,provider_payment_id,gateway_fee,settlement_amount,refunded_amount,created_at,paid_at,settled_at,refunded_at").order("created_at", { ascending: false }).limit(500),
+      db.from("testimonials").select("id,customer_name,quote,image_path,display_order,is_published").order("display_order", { ascending: true }).order("created_at", { ascending: false }),
     ]);
-    if (cats.error || prods.error || hampers.error || enqs.error || pays.error) setError(cats.error?.message || prods.error?.message || hampers.error?.message || enqs.error?.message || pays.error?.message || "Could not load workspace data.");
+    if (cats.error || prods.error || hampers.error || enqs.error || pays.error || reviews.error) setError(cats.error?.message || prods.error?.message || hampers.error?.message || enqs.error?.message || pays.error?.message || reviews.error?.message || "Could not load workspace data.");
     setCategories((cats.data || []) as Category[]);
     setProducts((prods.data || []) as unknown as Product[]);
     setCuratedHampers((hampers.data || []) as unknown as CuratedHamperAdmin[]);
     setEnquiries((enqs.data || []) as unknown as Enquiry[]);
     setPayments((pays.data || []) as unknown as Payment[]);
+    setTestimonials((reviews.data || []) as Testimonial[]);
     setLoading(false);
   }, [db]);
 
@@ -168,6 +179,67 @@ export default function AdminDashboard() {
         return Number(b.demo_payment_amount || 0) - Number(a.demo_payment_amount || 0);
       });
   }, [filter, deliveryFilter, sortBy, enquiries]);
+
+
+  function clearTestimonialEditor() {
+    setEditingTestimonialId(null); setTestimonialName(""); setTestimonialQuote("");
+    setTestimonialOrder("0"); setTestimonialImage(null); setTestimonialImagePath(null);
+  }
+  function editTestimonial(item: Testimonial) {
+    setEditingTestimonialId(item.id); setTestimonialName(item.customer_name);
+    setTestimonialQuote(item.quote); setTestimonialOrder(String(item.display_order));
+    setTestimonialImage(null); setTestimonialImagePath(item.image_path); setTab("testimonials");
+    setMessage(""); setError("");
+  }
+  async function saveTestimonial(event: FormEvent) {
+    event.preventDefault();
+    if (!db) return;
+    setSavingTestimonial(true); setError(""); setMessage("");
+    let imagePath = testimonialImagePath;
+    let uploadedPath: string | null = null;
+    try {
+      if (testimonialImage) {
+        if (!["image/jpeg","image/png","image/webp"].includes(testimonialImage.type) || testimonialImage.size > 5 * 1024 * 1024) {
+          throw new Error("Choose a JPG, PNG or WebP image up to 5 MB.");
+        }
+        const extension = testimonialImage.name.split(".").pop()?.toLowerCase() || "jpg";
+        uploadedPath = "testimonials/" + crypto.randomUUID() + "." + extension;
+        const { error: uploadError } = await db.storage.from("product-images").upload(uploadedPath, testimonialImage, { contentType: testimonialImage.type });
+        if (uploadError) throw uploadError;
+        imagePath = uploadedPath;
+      }
+      const payload = { customer_name: testimonialName.trim(), quote: testimonialQuote.trim(), image_path: imagePath, display_order: Math.max(0, Number(testimonialOrder) || 0) };
+      const result = editingTestimonialId
+        ? await db.from("testimonials").update(payload).eq("id", editingTestimonialId).select("id,customer_name,quote,image_path,display_order,is_published").single()
+        : await db.from("testimonials").insert({ ...payload, is_published: false }).select("id,customer_name,quote,image_path,display_order,is_published").single();
+      if (result.error) throw result.error;
+      setTestimonials(current => editingTestimonialId
+        ? current.map(item => item.id === editingTestimonialId ? result.data as Testimonial : item).sort((a,b)=>a.display_order-b.display_order)
+        : [...current, result.data as Testimonial].sort((a,b)=>a.display_order-b.display_order));
+      setMessage(editingTestimonialId ? "Testimonial updated." : "Testimonial saved as a draft. Publish it when ready.");
+      clearTestimonialEditor();
+    } catch (e) {
+      if (uploadedPath) await db.storage.from("product-images").remove([uploadedPath]);
+      setError(e instanceof Error ? e.message : "Could not save testimonial.");
+    } finally { setSavingTestimonial(false); }
+  }
+  async function toggleTestimonial(item: Testimonial) {
+    if (!db) return;
+    const next = !item.is_published;
+    const { error } = await db.from("testimonials").update({ is_published: next }).eq("id", item.id);
+    if (error) { setError(error.message); return; }
+    setTestimonials(current => current.map(row => row.id === item.id ? { ...row, is_published: next } : row));
+    setMessage(item.customer_name + (next ? " published." : " unpublished."));
+  }
+  async function deleteTestimonial(item: Testimonial) {
+    if (!db || !window.confirm("Delete this testimonial? This cannot be undone.")) return;
+    const { error } = await db.from("testimonials").delete().eq("id", item.id);
+    if (error) { setError(error.message); return; }
+    if (item.image_path && !item.image_path.startsWith("http")) await db.storage.from("product-images").remove([item.image_path]);
+    setTestimonials(current => current.filter(row => row.id !== item.id));
+    if (editingTestimonialId === item.id) clearTestimonialEditor();
+    setMessage("Testimonial deleted.");
+  }
 
   async function updateOrderStage(enquiry: Enquiry, next: string) {
     if (!db) return;
