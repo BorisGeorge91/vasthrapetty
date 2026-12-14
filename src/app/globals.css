@@ -1189,3 +1189,7 @@ input,textarea,select{accent-color:var(--taupe)}
 .admin-testimonial-actions .button{padding:9px 11px;font-size:8px}
 .admin-testimonial-note{margin-top:18px}
 @media(max-width:760px){.admin-testimonial-row{grid-template-columns:48px minmax(0,1fr)}.admin-testimonial-row>img,.admin-testimonial-avatar{width:48px;height:48px}.admin-testimonial-actions{grid-column:2}.admin-testimonial-actions .button{padding:8px 9px}}
+
+.testimonial-ribbon-card{animation:testimonialRibbonFade .42s ease both}
+@keyframes testimonialRibbonFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.testimonial-ribbon-card{animation:none}}
