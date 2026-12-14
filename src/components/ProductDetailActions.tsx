@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import CartActionControl from "@/components/CartActionControl";
 
 type CartLine = { productId:string; quantity:number; hamperId?:string };
 type Props = { itemId:string; type:"product"|"addon"|"hamper"; name:string; price:number; salePrice:number|null };
@@ -59,19 +60,14 @@ export default function ProductDetailActions({itemId,type,name,price,salePrice}:
     commit(next);
   }
 
-  if(!ready)return <button type="button" className="button pdp-add-button" disabled>Loading bag…</button>;
-  return <div className="pdp-shopping-actions">
-    {quantity===0
-      ? <button type="button" className="button pdp-add-button" onClick={()=>changeQuantity(1)}>{type==="hamper"?"Add to cart":"Add to hamper"} <span>＋</span></button>
-      : <div className="pdp-quantity-control" aria-label={name+" quantity"}>
-          <button type="button" onClick={()=>changeQuantity(-1)} aria-label={"Decrease "+name+" quantity"}>−</button>
-          <span>{quantity}</span>
-          <button type="button" onClick={()=>changeQuantity(1)} aria-label={"Increase "+name+" quantity"} disabled={quantity>=20}>＋</button>
-        </div>}
-    {quantity>0&&<div className="pdp-quantity-summary" role="status" aria-live="polite">
-      <span>{type==="hamper"?"In your shopping bag":"In your hamper"}</span>
-      <strong>{quantity} × ₹{effectivePrice.toLocaleString("en-IN")}</strong>
-      <b>₹{(quantity*effectivePrice).toLocaleString("en-IN")}</b>
-    </div>}
-  </div>;
+  return <CartActionControl
+    name={name}
+    price={effectivePrice}
+    quantity={quantity}
+    addLabel={type==="hamper"?"Add to cart":"Add to hamper"}
+    statusLabel={type==="hamper"?"In your shopping bag":"In your hamper"}
+    onAdd={()=>changeQuantity(1)}
+    onRemoveOne={()=>changeQuantity(-1)}
+    loading={!ready}
+  />;
 }
