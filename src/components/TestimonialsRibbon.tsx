@@ -42,8 +42,8 @@ export default function TestimonialsRibbon({ testimonials = [] }: { testimonials
   return <section className="testimonials-ribbon" aria-label="Customer testimonials">
     <div className="testimonials-ribbon-inner">
       <div className="testimonials-ribbon-heading">
-        <span className="eyebrow">Kind words</span>
-        <strong>From our customers</strong>
+        <span className="eyebrow">Demo content</span>
+        <strong>Sample testimonials</strong>
       </div>
       <div className="testimonials-ribbon-items" aria-live="polite" aria-atomic="true">
         {visible.map(item => <article className="testimonial-ribbon-card" key={item.id}>
