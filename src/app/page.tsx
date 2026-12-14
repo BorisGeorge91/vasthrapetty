@@ -1,4 +1,5 @@
 import Storefront from "@/components/Storefront";
+import type { CustomerTestimonial } from "@/components/TestimonialsRibbon";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type ProductRow = {
@@ -56,6 +57,8 @@ export default async function HomePage() {
     heroCountdownAt: string | null;
   }[] = [];
 
+  let testimonials: CustomerTestimonial[] = [];
+
   let curatedHampers: {
     id: string;
     name: string;
@@ -77,7 +80,7 @@ export default async function HomePage() {
       const supabase = await createSupabaseServerClient();
 
       // Load each catalogue independently: a failure in one must not hide the other.
-      const [productsResult, hampersResult] = await Promise.all([
+      const [productsResult, hampersResult, testimonialsResult] = await Promise.all([
         supabase
           .from("products")
           .select("id,name,description,price,sale_price,currency,catalogue_type,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,categories(name),product_images(storage_path,display_order)")
@@ -88,7 +91,26 @@ export default async function HomePage() {
           .select("id,name,description,price,sale_price,currency,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
           .eq("status", "published")
           .order("created_at", { ascending: false }),
+        supabase
+          .from("testimonials")
+          .select("id,customer_name,quote,image_path,display_order")
+          .eq("is_published", true)
+          .order("display_order", { ascending: true })
+          .order("created_at", { ascending: false }),
       ]);
+
+      if (testimonialsResult.error) {
+        console.error("Could not load published testimonials:", testimonialsResult.error.message);
+      } else {
+        testimonials = (testimonialsResult.data || []).map(item => ({
+          ...item,
+          image_path: item.image_path
+            ? item.image_path.startsWith("http")
+              ? item.image_path
+              : supabase.storage.from("product-images").getPublicUrl(item.image_path).data.publicUrl
+            : null,
+        })) as CustomerTestimonial[];
+      }
 
       if (productsResult.error) {
         console.error("Could not load published products:", productsResult.error.message);
@@ -181,6 +203,7 @@ export default async function HomePage() {
   return (
     <Storefront
       heroProducts={heroProducts}
+      testimonials={testimonials}
       products={products.filter((item) => item.catalogueType === "product")}
       addons={products.filter((item) => item.catalogueType === "addon")}
       curatedHampers={curatedHampers}
