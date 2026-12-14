@@ -1315,3 +1315,79 @@ input,textarea,select{accent-color:var(--taupe)}
   #collection .hamper-live-preview{padding:15px;gap:10px}
   #collection .hamper-preview-stage{min-height:190px}
 }
+
+/* Shared storefront card system: align catalogue, curated hampers and add-ons with hero cards. */
+#collection{
+  --store-card-radius:10px;
+  --store-card-border:#a99d8b;
+  --store-card-surface:#faf8f4;
+  --store-card-image-ratio:1 / 1.08;
+}
+#collection .product-grid .product-card,
+#collection .custom-addon-catalogue .product-card{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  height:100%;
+  overflow:hidden;
+  border:1px solid var(--store-card-border);
+  border-radius:var(--store-card-radius);
+  background:var(--store-card-surface);
+  box-shadow:0 2px 9px rgba(63,52,39,.07);
+}
+#collection .product-grid .product-image,
+#collection .custom-addon-catalogue .product-image{
+  width:100%;
+  height:auto !important;
+  min-height:0;
+  aspect-ratio:var(--store-card-image-ratio);
+  overflow:hidden;
+  flex:0 0 auto;
+}
+#collection .product-grid .product-image img,
+#collection .custom-addon-catalogue .product-image img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+#collection .product-grid .product-info,
+#collection .custom-addon-catalogue .product-info{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  min-width:0;
+  gap:6px;
+  padding:clamp(9px,.9vw,13px);
+  background:var(--store-card-surface);
+  border-top:1px solid #c2b7a7;
+}
+#collection .product-grid .product-info h2,
+#collection .custom-addon-catalogue .product-info h2{
+  font-size:clamp(13px,1.05vw,17px);
+  line-height:1.2;
+}
+#collection .product-grid .product-info .price,
+#collection .custom-addon-catalogue .product-info .price{
+  font-size:10px;
+}
+#collection .product-grid .product-info button,
+#collection .custom-addon-catalogue .product-info button{
+  margin-top:auto;
+}
+#collection .custom-addon-catalogue .product-card{
+  display:flex !important;
+  flex-direction:column !important;
+  grid-template-columns:none !important;
+  min-height:0 !important;
+}
+@media(max-width:620px){
+  #collection .product-grid .product-info,
+  #collection .custom-addon-catalogue .product-info{
+    padding:9px;
+    gap:5px;
+  }
+  #collection .product-grid .product-info h2,
+  #collection .custom-addon-catalogue .product-info h2{
+    font-size:13px;
+  }
+}
