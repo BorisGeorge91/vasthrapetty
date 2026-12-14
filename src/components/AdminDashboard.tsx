@@ -10,7 +10,7 @@ type Category = { id: string; name: string; slug: string };
 type Testimonial = { id: string; customer_name: string; quote: string; image_path: string | null; display_order: number; is_published: boolean };
 type CuratedHamperAdmin = { id: string; name: string; description: string | null; price: number | string; sale_price: number | string | null; status: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null; hero_countdown_at: string | null; curated_hamper_images?: { storage_path: string; display_order: number }[]; curated_hamper_components?: { component_type: "product" | "addon"; product_id: string; quantity: number }[] };
 type Product = { id: string; name: string; description: string | null; price: number | string; sale_price: number | string | null; status: string; is_hero: boolean; hero_sort_order: number; hero_badge_label: string | null; hero_badge_subtitle: string | null; hero_countdown_at: string | null; catalogue_type: "product" | "addon"; category_id: string | null; categories?: { name: string } | null; product_images?: { storage_path: string; display_order: number }[] };
-type Payment = { id: string; enquiry_id: string; amount: number | string; currency: string; provider: string; payment_method: string | null; status: string; provider_order_id: string | null; provider_payment_id: string | null; gateway_fee: number | string | null; settlement_amount: number | string | null; refunded_amount: number | string; created_at: string; paid_at: string | null; settled_at: string | null; refunded_at: string | null };
+type Payment = { id: string; enquiry_id: string; amount: number | string; currency: string; provider: string; payment_method: string | null; provider_signature_verified?: boolean; status: string; provider_order_id: string | null; provider_payment_id: string | null; gateway_fee: number | string | null; settlement_amount: number | string | null; refunded_amount: number | string; created_at: string; paid_at: string | null; settled_at: string | null; refunded_at: string | null };
 type Enquiry = { id: string; created_at: string; status: string; order_stage: string; demo_payment_status: "not_attempted" | "failed" | "succeeded"; demo_payment_amount: number | null; demo_payment_attempt_count: number; demo_payment_updated_at: string | null; occasion: string | null; budget: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; delivery_latitude?: number | null; delivery_longitude?: number | null; notes: string | null; original_form_payload?: Record<string, unknown> | null; customers?: { full_name: string | null; whatsapp_number: string | null; email: string | null } | null; enquiry_items?: { product_name_snapshot: string; unit_price_snapshot: number | null; quantity?: number }[]; enquiry_addons?: { addon_name: string }[]; gift_packages?: { id: string; package_number: number; hamper_type?: "custom" | "curated"; hamper_name_snapshot?: string | null; hamper_price_snapshot?: number | null; preparation_status: string; dispatch_status: string; customer_confirmation_status: string; review_status: string; review_rating: number | null; recipient_name: string | null; occasion: string | null; delivery_date: string | null; delivery_address: string | null; delivery_postcode: string | null; recipient_message: string | null; delivery_instructions: string | null; gift_package_items?: { product_name_snapshot: string; unit_price_snapshot: number; quantity: number }[]; gift_package_addons?: { addon_name: string; quantity: number; unit_price_snapshot?: number | null }[] }[] };
 const money = (n: number | string) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const demoPaymentLabel = (status: Enquiry["demo_payment_status"]) => status === "succeeded" ? "Demo successful" : status === "failed" ? "Demo failed" : "Not attempted";
@@ -68,6 +68,10 @@ export default function AdminDashboard() {
   const [filter, setFilter] = useState("all");
   const [sortBy, setSortBy] = useState("amount_desc");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
+  const [overviewPeriod, setOverviewPeriod] = useState("30");
+  const [trendMetric, setTrendMetric] = useState("both");
+  const [trendGrouping, setTrendGrouping] = useState("weekly");
+  const [overviewSections, setOverviewSections] = useState({ business: true, trends: true, funnel: true, fulfilment: false, payments: false, diagnostics: false });
 
   const supabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 
@@ -101,8 +105,8 @@ export default function AdminDashboard() {
       db.from("categories").select("id,name,slug").order("display_order"),
       db.from("products").select("id,name,description,price,sale_price,status,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,catalogue_type,category_id,categories(name),product_images(storage_path,display_order)").order("created_at", { ascending: false }),
       db.from("curated_hampers").select("id,name,description,price,status,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,product_id,quantity)").order("created_at", { ascending: false }),
-      db.from("enquiries").select("id,created_at,status,order_stage,demo_payment_status,demo_payment_amount,demo_payment_attempt_count,demo_payment_updated_at,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name),gift_packages(id,package_number,hamper_type,hamper_name_snapshot,hamper_price_snapshot,recipient_name,occasion,delivery_date,delivery_address,delivery_postcode,recipient_message,delivery_instructions,preparation_status,dispatch_status,customer_confirmation_status,review_status,review_rating,gift_package_items(product_name_snapshot,unit_price_snapshot,quantity),gift_package_addons(addon_name,quantity,unit_price_snapshot))").order("created_at", { ascending: false }).limit(200),
-      db.from("payments").select("id,enquiry_id,amount,currency,provider,payment_method,status,provider_order_id,provider_payment_id,gateway_fee,settlement_amount,refunded_amount,created_at,paid_at,settled_at,refunded_at").order("created_at", { ascending: false }).limit(500),
+      db.from("enquiries").select("id,created_at,status,order_stage,demo_payment_status,demo_payment_amount,demo_payment_attempt_count,demo_payment_updated_at,occasion,budget,delivery_date,delivery_address,delivery_postcode,delivery_latitude,delivery_longitude,notes,original_form_payload,customers(full_name,whatsapp_number,email),enquiry_items(product_name_snapshot,unit_price_snapshot,quantity),enquiry_addons(addon_name),gift_packages(id,package_number,hamper_type,hamper_name_snapshot,hamper_price_snapshot,recipient_name,occasion,delivery_date,delivery_address,delivery_postcode,recipient_message,delivery_instructions,preparation_status,dispatch_status,customer_confirmation_status,review_status,review_rating,gift_package_items(product_name_snapshot,unit_price_snapshot,quantity),gift_package_addons(addon_name,quantity,unit_price_snapshot))").order("created_at", { ascending: false }).limit(1000),
+      db.from("payments").select("id,enquiry_id,amount,currency,provider,payment_method,provider_signature_verified,status,provider_order_id,provider_payment_id,gateway_fee,settlement_amount,refunded_amount,created_at,paid_at,settled_at,refunded_at").order("created_at", { ascending: false }).limit(2000),
       db.from("testimonials").select("id,customer_name,quote,image_path,display_order,is_published").order("display_order", { ascending: true }).order("created_at", { ascending: false }),
     ]);
     if (cats.error || prods.error || hampers.error || enqs.error || pays.error || reviews.error) setError(cats.error?.message || prods.error?.message || hampers.error?.message || enqs.error?.message || pays.error?.message || reviews.error?.message || "Could not load workspace data.");
@@ -498,36 +502,112 @@ export default function AdminDashboard() {
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
     <section className="admin-main">
-      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "enquiries" ? "Customer enquiries" : tab === "testimonials" ? "Customer testimonials" : "Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
+      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "enquiries" ? "Customer enquiries" : tab === "testimonials" ? "Customer testimonials" : "Business Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
       {message && <div className="admin-toast">{message}</div>}{error && <div className="admin-error">{error}</div>}
-      {tab === "overview" && <div className="admin-overview">
-        <div className="admin-section-kicker">BUSINESS SNAPSHOT</div>
-        <div className="admin-stats admin-stats-payments">
-          <div className="admin-stat admin-stat-primary"><span>Total collected · verified payments</span><strong>{money(totalCollected)}</strong><small>Gross successful payments, excluding demo checkouts</small></div>
-          <div className="admin-stat"><span>Net collected</span><strong>{money(netCollected)}</strong><small>After recorded refunds and gateway fees</small></div>
-          <div className="admin-stat"><span>Refunded</span><strong>{money(totalRefunded)}</strong><small>Recorded refunds</small></div>
-          <div className="admin-stat"><span>Gateway fees</span><strong>{money(totalFees)}</strong><small>Recorded fees only</small></div>
-        </div>
-        <div className="admin-stats admin-stats-secondary">
-          <div className="admin-stat"><span>Pending payments</span><strong>{pendingPayments}</strong><small>Created or awaiting confirmation</small></div>
-          <div className="admin-stat"><span>Failed payments</span><strong>{failedPayments}</strong><small>Real gateway failures</small></div>
-          <div className="admin-stat"><span>Gift packages</span><strong>{packageCount}</strong><small>Across {enquiries.length} enquiries</small></div>
-          <div className="admin-stat"><span>New enquiries</span><strong>{newCount}</strong><small>{publishedCount} published products · {draftsCount} drafts</small></div>
-        </div>
-        <div className="admin-stats admin-stats-secondary">
-          <div className="admin-stat"><span>Successful demo checkouts</span><strong>{demoSuccessfulEnquiries.length}</strong><small>Simulated payments only</small></div>
-          <div className="admin-stat"><span>Demo amount simulated</span><strong>{money(demoAmountSimulated)}</strong><small>Not real collections or revenue</small></div>
-          <div className="admin-stat"><span>Failed demo checkouts</span><strong>{demoFailedEnquiries}</strong><small>Test payment attempts</small></div>
-        </div>
-        <div className="admin-panel lifecycle-panel">
-          <div className="admin-panel-heading"><div><h2>Order conversion funnel</h2><p>Includes successful demo simulations and verified gateway payments. Demo amounts are not real collections.</p></div><span className="lifecycle-unit">ORDER LEVEL</span></div>
-          <div className="order-funnel">{orderFunnel.map((stage,index)=>{const max=Math.max(1,...orderFunnel.map(s=>s.count));return <button type="button" className="funnel-stage" key={stage.key} onClick={()=>setTab("enquiries")}><span className="funnel-stage-number">0{index+1}</span><span className="funnel-stage-name">{stage.label}</span><strong>{stage.count}</strong><span className="funnel-bar"><i style={{width:(stage.count/max*100)+"%"}}/></span></button>;})}</div>
-          <div className="package-funnel-heading"><div><h3>Gift fulfilment & customer experience</h3><p>Counts individual gift packages, not orders.</p></div><span className="lifecycle-unit">PACKAGE LEVEL</span></div>
-          <div className="package-funnel">{packageFunnel.map(stage=><div className="package-funnel-stage" key={stage.label}><span>{stage.label}</span><strong>{stage.count}</strong></div>)}</div>
-          <div className="lifecycle-note">Courier delivery and customer confirmation are separate. Reviews are counted when received; publication is tracked independently.</div>
-        </div>
-        <div className="admin-demo-note"><b>Demo checkout metrics are shown separately.</b> Successful and failed simulations appear in the demo metrics and payment funnel, but never contribute to verified collections, refunds, gateway fees or net settlement.</div>
-      </div>}
+      {tab === "overview" && (() => {
+        const days = Number(overviewPeriod);
+        const now = new Date();
+        const periodStart = new Date(now); periodStart.setHours(0,0,0,0); periodStart.setDate(periodStart.getDate() - days + 1);
+        const priorStart = new Date(periodStart); priorStart.setDate(priorStart.getDate() - days);
+        const inRange = (date: string | null | undefined, from: Date, to: Date) => !!date && new Date(date).getTime() >= from.getTime() && new Date(date).getTime() <= to.getTime();
+        const periodEnquiries = enquiries.filter(e => inRange(e.created_at, periodStart, now) && e.order_stage !== "cancelled");
+        const priorEnquiries = enquiries.filter(e => inRange(e.created_at, priorStart, periodStart) && e.order_stage !== "cancelled");
+        const verified = payments.filter(p => p.provider_signature_verified === true && ["succeeded","partially_refunded","refunded"].includes(p.status));
+        const periodPayments = verified.filter(p => inRange(p.paid_at || p.created_at, periodStart, now));
+        const priorPayments = verified.filter(p => inRange(p.paid_at || p.created_at, priorStart, periodStart));
+        const revenueOf = (rows: Payment[]) => rows.reduce((sum,p) => sum + Math.max(0, Number(p.amount || 0) - Number(p.refunded_amount || 0) - Number(p.gateway_fee || 0)), 0);
+        const revenue = revenueOf(periodPayments), priorRevenue = revenueOf(priorPayments);
+        const paidOrders = new Set(periodPayments.map(p=>p.enquiry_id)).size, priorPaidOrders = new Set(priorPayments.map(p=>p.enquiry_id)).size;
+        const conversion = periodEnquiries.length ? paidOrders / periodEnquiries.length * 100 : 0;
+        const priorConversion = priorEnquiries.length ? priorPaidOrders / priorEnquiries.length * 100 : 0;
+        const changePct = (current:number, previous:number) => previous ? ((current-previous)/previous)*100 : null;
+        const changeLabel = (current:number, previous:number, suffix="%") => { const v=changePct(current,previous); return v === null ? "No prior-period baseline" : (v>=0?"↑ ":"↓ ")+Math.abs(v).toFixed(1)+suffix+" vs previous "+days+" days"; };
+        const qualified = periodEnquiries.filter(e=>["qualified","order_confirmed","payment_received"].includes(e.order_stage)).length;
+        const confirmed = periodEnquiries.filter(e=>["order_confirmed","payment_received"].includes(e.order_stage)).length;
+        const funnel = [
+          {label:"Enquiries",count:periodEnquiries.length},
+          {label:"Qualified",count:qualified},
+          {label:"Order confirmed",count:confirmed},
+          {label:"Verified paid",count:paidOrders}
+        ];
+        const funnelMax = Math.max(1,periodEnquiries.length);
+        const currentIds = new Set(periodEnquiries.map(e=>e.id));
+        const periodPackages = enquiries.filter(e=>currentIds.has(e.id)).flatMap(e=>e.gift_packages||[]);
+        const processing = periodPackages.filter(p=>!["quality_checked"].includes(p.preparation_status)).length;
+        const shipped = periodPackages.filter(p=>["dispatched","in_transit","delivery_attempted"].includes(p.dispatch_status)).length;
+        const delivered = periodPackages.filter(p=>p.dispatch_status==="delivered").length;
+        const periodAllPayments = payments.filter(p=>inRange(p.created_at,periodStart,now));
+        const pending = periodAllPayments.filter(p=>["created","pending"].includes(p.status)).length;
+        const failed = periodAllPayments.filter(p=>p.status==="failed").length;
+        const refunded = periodAllPayments.reduce((sum,p)=>sum+Number(p.refunded_amount||0),0);
+        const fees = periodAllPayments.reduce((sum,p)=>sum+Number(p.gateway_fee||0),0);
+        const periodDemo = enquiries.filter(e=>inRange(e.created_at,periodStart,now));
+        const demoSuccess = periodDemo.filter(e=>e.demo_payment_status==="succeeded");
+        const demoFailed = periodDemo.filter(e=>e.demo_payment_status==="failed");
+        const demoTotal = demoSuccess.reduce((sum,e)=>sum+Number(e.demo_payment_amount||0),0);
+        const bucketCount = trendGrouping==="daily" ? Math.min(days,14) : trendGrouping==="monthly" ? Math.min(6,Math.max(1,Math.ceil(days/30))) : 7;
+        const bucketSize = days / bucketCount;
+        const buckets = Array.from({length:bucketCount},(_,i)=>{
+          const from = new Date(periodStart.getTime()+i*bucketSize*86400000);
+          const to = new Date(periodStart.getTime()+(i+1)*bucketSize*86400000);
+          const label = trendGrouping==="monthly" ? from.toLocaleDateString("en-IN",{month:"short"}) : from.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+          const paymentsInBucket = periodPayments.filter(p=>{const d=new Date(p.paid_at||p.created_at).getTime();return d>=from.getTime()&&d<to.getTime();});
+          const enquiriesInBucket = periodEnquiries.filter(e=>{const d=new Date(e.created_at).getTime();return d>=from.getTime()&&d<to.getTime();});
+          return {label,revenue:revenueOf(paymentsInBucket),orders:new Set(paymentsInBucket.map(p=>p.enquiry_id)).size,enquiries:enquiriesInBucket.length};
+        });
+        const maxRevenue = Math.max(1,...buckets.map(b=>b.revenue));
+        const maxOrders = Math.max(1,...buckets.map(b=>b.orders));
+        const section = (key:keyof typeof overviewSections, title:string, icon:string, summary:string, body:React.ReactNode) => <section className="overview-section">
+          <button type="button" className="overview-section-heading" onClick={()=>setOverviewSections(v=>({...v,[key]:!v[key]}))}>
+            <span className="overview-section-title"><span className="overview-chevron">{overviewSections[key]?"⌄":"›"}</span><span className="overview-section-icon">{icon}</span><b>{title}</b></span><span className="overview-section-summary">{summary}</span>
+          </button>
+          {overviewSections[key] && <div className="overview-section-body">{body}</div>}
+        </section>;
+        return <div className="admin-overview-v2">
+          <div className="overview-toolbar"><div><div className="eyebrow">ADMIN · BUSINESS OVERVIEW</div><h2>Business Overview</h2><p>Your business at a glance</p></div><div className="overview-controls"><label><span>Period</span><select value={overviewPeriod} onChange={e=>setOverviewPeriod(e.target.value)}><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label><span className="overview-compare">Compare to previous {days} days</span><small>Timezone: {Intl.DateTimeFormat().resolvedOptions().timeZone || "Local"}</small></div></div>
+          <div className="overview-global-actions"><button type="button" className="quiet-action" onClick={()=>setOverviewSections({business:true,trends:true,funnel:true,fulfilment:true,payments:true,diagnostics:true})}>↗ Expand all</button><button type="button" className="quiet-action" onClick={()=>setOverviewSections({business:false,trends:false,funnel:false,fulfilment:false,payments:false,diagnostics:false})}>⌃ Collapse all</button></div>
+          {section("business","Business overview","▤",money(revenue)+" net revenue · "+paidOrders+" paid orders · "+conversion.toFixed(1)+"% conversion",<>
+            <div className="overview-kpis">
+              <article className="overview-kpi"><span>Net revenue</span><strong>{money(revenue)}</strong><small>{changeLabel(revenue,priorRevenue)}</small></article>
+              <article className="overview-kpi"><span>Paid orders</span><strong>{paidOrders}</strong><small>{changeLabel(paidOrders,priorPaidOrders)}</small></article>
+              <article className="overview-kpi"><span>Conversion</span><strong>{conversion.toFixed(1)}%</strong><small>{changeLabel(conversion,priorConversion," pp")}</small></article>
+            </div>
+            <p className="overview-data-note">Revenue and paid orders include only successful payments with verified gateway signatures. Demo checkouts are excluded.</p>
+          </>)}
+          <div className="overview-two-col">
+            {section("trends","Revenue & order trends","▥",money(revenue)+" revenue · "+paidOrders+" paid orders",<>
+              <div className="overview-chart-controls"><div className="overview-segments">{[["both","Revenue & Orders"],["revenue","Revenue"],["orders","Orders"]].map(([value,label])=><button type="button" key={value} className={trendMetric===value?"active":""} onClick={()=>setTrendMetric(value)}>{label}</button>)}</div><div className="overview-segments compact">{[["daily","Daily"],["weekly","Weekly"],["monthly","Monthly"]].map(([value,label])=><button type="button" key={value} className={trendGrouping===value?"active":""} onClick={()=>setTrendGrouping(value)}>{label}</button>)}</div></div>
+              <div className="overview-chart">
+                <div className="overview-chart-grid">{[0,1,2,3].map(n=><span key={n}>{money(maxRevenue*(3-n)/3)}</span>)}</div>
+                <div className="overview-chart-bars">{buckets.map((b,i)=><div className="overview-chart-column" key={i}><div className="overview-chart-bar-stack">
+                  {trendMetric!=="orders"&&<i className="revenue-bar" style={{height:(b.revenue/maxRevenue*100)+"%"}} title={money(b.revenue)}/>}
+                  {trendMetric!=="revenue"&&<i className="orders-bar" style={{height:(b.orders/maxOrders*100)+"%"}} title={b.orders+" orders"}/>}
+                </div><small>{b.label}</small></div>)}</div>
+              </div>
+              <div className="overview-chart-legend"><span><i className="revenue-dot"/> Revenue</span><span><i className="orders-dot"/> Verified paid orders</span></div>
+              {!periodPayments.length && <p className="overview-empty-note">No verified gateway revenue or paid orders in this period. Enquiry activity is shown in the funnel.</p>}
+            </>)}
+            {section("funnel","Customer conversion funnel","♡",paidOrders+" verified purchases · "+conversion.toFixed(1)+"% overall",<>
+              <div className="overview-funnel-layout"><div className="overview-funnel">
+                {funnel.map((stage,i)=><div className="overview-funnel-stage" key={stage.label} style={{width:(Math.max(20,stage.count/funnelMax*100))+"%"}}><b>{stage.label}</b><strong>{stage.count}</strong><small>{periodEnquiries.length?((stage.count/periodEnquiries.length)*100).toFixed(1):"0.0"}%</small></div>)}
+              </div><div className="overview-conversion-breakdown"><h3>Conversion breakdown</h3><p>Enquiry → Qualified <b>{periodEnquiries.length?(qualified/periodEnquiries.length*100).toFixed(1):"0.0"}%</b></p><p>Qualified → Confirmed <b>{qualified?(confirmed/qualified*100).toFixed(1):"0.0"}%</b></p><p>Confirmed → Paid <b>{confirmed?(paidOrders/confirmed*100).toFixed(1):"0.0"}%</b></p><strong>Overall conversion <em>{conversion.toFixed(1)}%</em></strong><small>Checkout-start events are not currently captured, so they are not estimated.</small></div></div>
+            </>)}
+          </div>
+          {section("fulfilment","Order fulfilment","◇",processing+" processing · "+shipped+" shipped · "+delivered+" delivered",<>
+            <div className="overview-operational-grid"><div><strong>{processing}</strong><span>Processing</span></div><div><strong>{shipped}</strong><span>Shipped / in transit</span></div><div><strong>{delivered}</strong><span>Delivered</span></div><div><strong>{periodPackages.length}</strong><span>Total gift packages</span></div></div>
+            <p className="overview-data-note">Package counts are based on enquiries created in the selected period.</p>
+          </>)}
+          {section("payments","Payment health","▣",pending+" pending · "+failed+" failed · "+money(refunded)+" refunded · "+money(fees)+" fees",<>
+            <div className="overview-operational-grid"><div><strong>{pending}</strong><span>Pending</span></div><div><strong>{failed}</strong><span>Failed</span></div><div><strong>{money(refunded)}</strong><span>Refunded</span></div><div><strong>{money(fees)}</strong><span>Gateway fees</span></div></div>
+            <p className="overview-data-note">Payment status counts include all gateway records created in the selected period; revenue KPIs use verified successful transactions only.</p>
+          </>)}
+          {section("diagnostics","Testing & diagnostics","⚗",demoSuccess.length+" successful · "+demoFailed.length+" failed · "+money(demoTotal)+" simulated",<>
+            <div className="overview-operational-grid"><div><strong>{demoSuccess.length}</strong><span>Successful simulations</span></div><div><strong>{demoFailed.length}</strong><span>Failed simulations</span></div><div><strong>{money(demoTotal)}</strong><span>Simulated amount</span></div><div><strong>{periodDemo.reduce((sum,e)=>sum+e.demo_payment_attempt_count,0)}</strong><span>Total test attempts</span></div></div>
+            <p className="overview-data-note">Test-mode checkouts are isolated from revenue, paid orders, refunds and gateway fees.</p>
+          </>)}
+          <div className="overview-period-footnote">Showing {periodStart.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})} – {now.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}. Comparisons use the immediately preceding period of equal length.</div>
+        </div>;
+      })()}
       {tab === "products" && <div className="admin-panel"><div className="admin-panel-heading"><h2>Your catalogue</h2><button className="button" onClick={() => { clearEditor(); setTab("add"); }}>Add a product +</button></div>
         {loading ? <p>Loading catalogue…</p> : <div className="admin-product-grid">{products.map(product => { const image = product.product_images?.slice().sort((a, b) => a.display_order - b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={product.id}>{url ? <Image src={url} alt={product.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>{product.catalogue_type === "addon" ? "Add-on" : "Product"} · {product.categories?.name || "Uncategorised"} · {product.status}</small><h3>{product.name}</h3><p>{product.sale_price != null && Number(product.sale_price) < Number(product.price) ? <><b>{money(product.sale_price)}</b> <s>{money(product.price)}</s> <small>({Math.round((1-Number(product.sale_price)/Number(product.price))*100)}% off)</small></> : money(product.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editProduct(product)}>Edit</button><button type="button" className={`button button-outline ${product.is_hero ? "is-hero-active" : ""}`} onClick={() => openHeroDialog({ kind: "product", ...product })}>{product.is_hero ? "★ In hero · Edit sticker" : "＋ Add to hero"}</button><button className="button button-outline" onClick={() => setProductStatus(product, product.status === "published" ? "draft" : "published")}>{product.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={() => setProductStatus(product, "archived")}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteProduct(product)}>Delete</button></div></div></article>; })}</div>}
         {curatedHampers.length > 0 && <><h2 className="admin-subheading">Hampers</h2><div className="admin-product-grid">{curatedHampers.map(hamper => { const image = hamper.curated_hamper_images?.slice().sort((a,b)=>a.display_order-b.display_order)[0]; const url = image ? db?.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-product" key={hamper.id}>{url ? <Image src={url} alt={hamper.name} width={640} height={480} unoptimized/> : <div className="admin-product-placeholder">V</div>}<div className="admin-product-body"><small>Hamper · {hamper.status}</small><h3>{hamper.name}</h3><p>{hamper.sale_price != null && Number(hamper.sale_price) < Number(hamper.price) ? <><b>{money(hamper.sale_price)}</b> <s>{money(hamper.price)}</s> <small>({Math.round((1-Number(hamper.sale_price)/Number(hamper.price))*100)}% off)</small></> : money(hamper.price)}</p><div className="admin-product-actions"><button className="button button-outline" onClick={() => editCuratedHamper(hamper)}>Edit</button><button type="button" className={`button button-outline ${hamper.is_hero ? "is-hero-active" : ""}`} onClick={() => openHeroDialog({ kind: "hamper", ...hamper })}>{hamper.is_hero ? "★ In hero · Edit sticker" : "＋ Add to hero"}</button><button className="button button-outline" onClick={async () => { const next = hamper.status === "published" ? "draft" : "published"; const { error } = await db!.from("curated_hampers").update({ status: next }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: next } : item)); setMessage(hamper.name + " is now " + next + "."); }}>{hamper.status === "published" ? "Unpublish" : "Publish"}</button><button className="quiet-action" onClick={async () => { const { error } = await db!.from("curated_hampers").update({ status: "archived" }).eq("id", hamper.id); if (error) { setError(error.message); return; } setCuratedHampers(current => current.map(item => item.id === hamper.id ? { ...item, status: "archived" } : item)); setMessage(hamper.name + " archived."); }}>Archive</button><button type="button" className="quiet-action" onClick={() => deleteHamper(hamper)}>Delete</button></div></div></article>; })}</div></>}
