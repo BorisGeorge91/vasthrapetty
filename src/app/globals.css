@@ -1408,17 +1408,23 @@ input,textarea,select{accent-color:var(--taupe)}
   #collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:9px !important}
 }
 
-/* Shared hero-card component: catalogue cards use the same structure and visual tokens. */
+/* Catalogue cards mirror the hero card's actual rendered footprint.
+   Keep the hero untouched; apply its 0.85 visual scale and compensating layout width here. */
 #collection .product-grid{
   grid-template-columns:repeat(6,minmax(0,1fr)) !important;
-  gap:clamp(10px,1.1vw,16px) !important;
+  gap:clamp(10px,.9vw,14px) !important;
   align-items:stretch;
 }
 #collection .store-product-card{
   display:flex;
   flex-direction:column;
   min-width:0;
-  height:100%;
+  width:117.647%;
+  height:auto;
+  min-height:0;
+  margin-bottom:-15%;
+  transform:scale(.85);
+  transform-origin:top left;
   overflow:hidden;
   border:1px solid #a99d8b !important;
   outline:1px solid rgba(169,157,139,.28);
@@ -1437,7 +1443,7 @@ input,textarea,select{accent-color:var(--taupe)}
   width:100%;
   height:auto;
   min-height:0;
-  aspect-ratio:1 / 1.12;
+  aspect-ratio:1 / 1.08;
   overflow:hidden;
   border:0;
   border-radius:0;
@@ -1459,23 +1465,13 @@ input,textarea,select{accent-color:var(--taupe)}
   border-radius:0 0 10px 10px;
   background:#faf8f4;
 }
-#collection .store-product-card .hero-product-info .eyebrow{
-  font-size:7px;
-  line-height:1.3;
-}
-#collection .store-product-card .hero-product-info h2{
-  margin:0;
-  color:var(--taupe);
-  font-size:clamp(14px,1vw,17px);
-  line-height:1.18;
-}
-#collection .store-product-card .hero-product-price{font-size:15px}
+#collection .store-product-card .hero-product-info .eyebrow{font-size:7px;line-height:1.3}
+#collection .store-product-card .hero-product-info h2{margin:0;color:var(--taupe);font-size:clamp(13px,1.05vw,17px);line-height:1.2}
+#collection .store-product-card .hero-product-price{font-size:10px}
 #collection .store-product-card .hero-product-price .current-price{font-size:17px}
 #collection .store-product-card .hero-product-price .price-mrp{font-size:10px}
 #collection .store-product-card .cart-action-control{margin-top:auto;width:100%;min-width:0}
-#collection .store-product-card .cart-action-control .pdp-add-button{
-  width:100%;min-width:0;min-height:40px;padding:9px 10px;font-size:8px;letter-spacing:.08em
-}
+#collection .store-product-card .cart-action-control .pdp-add-button{width:100%;min-width:0;min-height:40px;padding:9px 10px;font-size:8px;letter-spacing:.08em}
 #collection .store-product-card .cart-action-control .pdp-quantity-control{min-height:38px}
 #collection .store-product-card .cart-action-control .pdp-quantity-control button{width:38px;height:38px;font-size:17px}
 #collection .store-product-card .cart-action-control .pdp-quantity-control span{min-width:28px;font-size:12px}
@@ -1486,12 +1482,11 @@ input,textarea,select{accent-color:var(--taupe)}
   #collection .product-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
 }
 @media(max-width:760px){
-  #collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:12px !important}
-  #collection .store-product-card .hero-product-info{padding:9px;gap:5px}
-  #collection .store-product-card .hero-product-info h2{font-size:14px}
+  #collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px !important}
+  #collection .store-product-card{width:117.647%;transform:scale(.85);margin-bottom:-15%}
+  #collection .store-product-card .hero-product-info{padding:10px 11px;gap:6px}
 }
 @media(max-width:380px){
-  #collection .product-grid{gap:9px !important}
+  #collection .product-grid{gap:8px !important}
   #collection .store-product-card .hero-product-info{padding:7px}
-  #collection .store-product-card .hero-product-info h2{font-size:13px}
 }
