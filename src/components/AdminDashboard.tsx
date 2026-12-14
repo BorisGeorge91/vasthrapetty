@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { User } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import CRM from "@/components/CRM";
 
 type Category = { id: string; name: string; slug: string };
 type Testimonial = { id: string; customer_name: string; quote: string; image_path: string | null; display_order: number; is_published: boolean };
@@ -468,12 +469,13 @@ export default function AdminDashboard() {
 
   return <main className="admin-page">
     <aside className="admin-sidebar"><div className="admin-side-brand">VASTHRAPETTY</div><div className="admin-side-label">WORKSPACE</div>
-      {["overview", "products", "add", "enquiries", "testimonials"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "enquiries" ? "Enquiries" : item === "testimonials" ? "Testimonials" : "Overview"}</button>)}
+      {["overview", "products", "add", "enquiries", "testimonials", "crm"].map(item => <button key={item} className={tab === item ? "admin-side-link active" : "admin-side-link"} onClick={() => { setTab(item); setError(""); setMessage(""); if (item === "add" && !editingId) clearEditor(); }}>{item === "add" ? "Add to catalogue" : item === "products" ? "Products & add-ons" : item === "enquiries" ? "Enquiries" : item === "testimonials" ? "Testimonials" : item === "crm" ? "CRM" : "Overview"}</button>)}
       <div className="admin-side-label">SITE</div><Link className="admin-side-link" href="/">View storefront ↗</Link>
     </aside>
     <section className="admin-main">
-      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "enquiries" ? "Customer enquiries" : tab === "testimonials" ? "Customer testimonials" : "Business Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
+      <div className="admin-top"><div><div className="eyebrow">Vasthrapetty workspace</div><h1>{tab === "add" ? (editingId ? "Edit catalogue item" : "Add to catalogue") : tab === "products" ? "Products & add-ons" : tab === "enquiries" ? "Customer enquiries" : tab === "testimonials" ? "Customer testimonials" : tab === "crm" ? "Customer Relationship Management" : "Business Overview"}</h1><p>Signed in as {user.email}</p></div><button className="button button-outline" onClick={signOut}>Sign out</button></div>
       {message && <div className="admin-toast">{message}</div>}{error && <div className="admin-error">{error}</div>}
+      {tab === "crm" && db && <CRM db={db} />}
       {tab === "overview" && (() => {
         const days = Number(overviewPeriod);
         const now = new Date();
