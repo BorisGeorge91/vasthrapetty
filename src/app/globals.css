@@ -1408,23 +1408,24 @@ input,textarea,select{accent-color:var(--taupe)}
   #collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:9px !important}
 }
 
-/* Catalogue cards mirror the hero card's actual rendered footprint.
-   Keep the hero untouched; apply its 0.85 visual scale and compensating layout width here. */
+/* Catalogue cards: use the full catalogue grid track.
+   The hero's visual scale is a hero-only composition choice; do not shrink catalogue tiles. */
 #collection .product-grid{
   grid-template-columns:repeat(6,minmax(0,1fr)) !important;
   gap:clamp(10px,.9vw,14px) !important;
   align-items:stretch;
 }
 #collection .store-product-card{
-  display:flex;
-  flex-direction:column;
-  min-width:0;
-  width:117.647%;
-  height:auto;
-  min-height:0;
-  margin-bottom:-15%;
-  transform:scale(.85);
-  transform-origin:top left;
+  display:flex !important;
+  flex-direction:column !important;
+  min-width:0 !important;
+  width:100% !important;
+  max-width:none !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  transform:none !important;
+  transform-origin:initial !important;
   overflow:hidden;
   border:1px solid #a99d8b !important;
   outline:1px solid rgba(169,157,139,.28);
@@ -1440,10 +1441,10 @@ input,textarea,select{accent-color:var(--taupe)}
 #collection .store-product-card .hero-product-image{
   display:block;
   position:relative;
-  width:100%;
-  height:auto;
-  min-height:0;
-  aspect-ratio:1 / 1.08;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  aspect-ratio:1 / 1.08 !important;
   overflow:hidden;
   border:0;
   border-radius:0;
@@ -1482,11 +1483,8 @@ input,textarea,select{accent-color:var(--taupe)}
   #collection .product-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
 }
 @media(max-width:760px){
-  #collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px !important}
-  #collection .store-product-card{width:117.647%;transform:scale(.85);margin-bottom:-15%}
-  #collection .store-product-card .hero-product-info{padding:10px 11px;gap:6px}
+  #collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:12px !important}
 }
-@media(max-width:380px){
-  #collection .product-grid{gap:8px !important}
-  #collection .store-product-card .hero-product-info{padding:7px}
+@media(max-width:480px){
+  #collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:9px !important}
 }
