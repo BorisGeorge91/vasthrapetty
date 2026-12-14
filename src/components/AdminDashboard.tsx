@@ -125,7 +125,6 @@ export default function AdminDashboard() {
     return () => window.clearTimeout(timer);
   }, [isAdmin, loadData]);
 
-  const giftPackages = enquiries.flatMap(enquiry => (enquiry.gift_packages || []).map(pkg => ({ ...pkg, enquiryId: enquiry.id })));
   const shownEnquiries = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
