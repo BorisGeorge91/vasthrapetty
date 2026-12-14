@@ -491,7 +491,8 @@ export default function AdminDashboard() {
         const conversion = periodEnquiries.length ? paidOrders / periodEnquiries.length * 100 : 0;
         const priorConversion = priorEnquiries.length ? priorPaidOrders / priorEnquiries.length * 100 : 0;
         const changePct = (current:number, previous:number) => previous ? ((current-previous)/previous)*100 : null;
-        const changeLabel = (current:number, previous:number, suffix="%") => { const v=changePct(current,previous); return v === null ? "No prior-period baseline" : (v>=0?"↑ ":"↓ ")+Math.abs(v).toFixed(1)+suffix+" vs previous "+days+" days"; };\n        const conversionChange = priorEnquiries.length ? ((conversion-priorConversion)>=0?"↑ ":"↓ ")+Math.abs(conversion-priorConversion).toFixed(1)+" pp vs previous "+days+" days" : "No prior-period baseline";
+        const changeLabel = (current:number, previous:number, suffix="%") => { const v=changePct(current,previous); return v === null ? "No prior-period baseline" : (v>=0?"↑ ":"↓ ")+Math.abs(v).toFixed(1)+suffix+" vs previous "+days+" days"; };
+        const conversionChange = priorEnquiries.length ? ((conversion-priorConversion)>=0?"↑ ":"↓ ")+Math.abs(conversion-priorConversion).toFixed(1)+" pp vs previous "+days+" days" : "No prior-period baseline";
         const qualified = periodEnquiries.filter(e=>["qualified","order_confirmed","payment_received"].includes(e.order_stage)).length;
         const confirmed = periodEnquiries.filter(e=>["order_confirmed","payment_received"].includes(e.order_stage)).length;
         const funnel = [
