@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { User } from "@supabase/supabase-js";
@@ -125,36 +125,7 @@ export default function AdminDashboard() {
     return () => window.clearTimeout(timer);
   }, [isAdmin, loadData]);
 
-  const publishedCount = products.filter(p => p.status === "published").length;
-  const newCount = enquiries.filter(e => e.status === "new").length;
-  const draftsCount = products.filter(p => p.status === "draft").length;
-  const successfulPayments = payments.filter(p => p.status === "succeeded" || p.status === "partially_refunded" || p.status === "refunded");
-  const totalCollected = successfulPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-  const totalRefunded = successfulPayments.reduce((sum, p) => sum + Number(p.refunded_amount || 0), 0);
-  const totalFees = successfulPayments.reduce((sum, p) => sum + Number(p.gateway_fee || 0), 0);
-  const netCollected = totalCollected - totalRefunded - totalFees;
-  const pendingPayments = payments.filter(p => p.status === "created" || p.status === "pending").length;
-  const failedPayments = payments.filter(p => p.status === "failed").length;
-  const demoSuccessfulEnquiries = enquiries.filter(e => e.demo_payment_status === "succeeded");
-  const demoFailedEnquiries = enquiries.filter(e => e.demo_payment_status === "failed").length;
-  const demoAmountSimulated = demoSuccessfulEnquiries.reduce((sum, e) => sum + Number(e.demo_payment_amount || 0), 0);
-  const packageCount = enquiries.reduce((sum, e) => sum + (e.gift_packages?.length || 0), 0);
-  const upcomingPackages = enquiries.flatMap(e => (e.gift_packages || []).map(pkg => ({ ...pkg, customer: e.customers?.full_name || "Customer", enquiryId: e.id }))).filter(pkg => pkg.delivery_date && pkg.delivery_date >= new Date().toISOString().slice(0,10)).sort((x,y) => String(x.delivery_date).localeCompare(String(y.delivery_date))).slice(0,6);
   const giftPackages = enquiries.flatMap(enquiry => (enquiry.gift_packages || []).map(pkg => ({ ...pkg, enquiryId: enquiry.id })));
-  const paidEnquiryIds = new Set([...successfulPayments.map(payment => payment.enquiry_id), ...demoSuccessfulEnquiries.map(enquiry => enquiry.id)]);
-  const orderFunnel = [
-    { key: "enquiry_received", label: "Enquiries received", count: enquiries.filter(e => e.order_stage !== "cancelled").length },
-    { key: "qualified", label: "Qualified", count: enquiries.filter(e => ["qualified","order_confirmed","payment_received"].includes(e.order_stage) || paidEnquiryIds.has(e.id)).length },
-    { key: "order_confirmed", label: "Orders confirmed", count: enquiries.filter(e => ["order_confirmed","payment_received"].includes(e.order_stage) || paidEnquiryIds.has(e.id)).length },
-    { key: "payment_received", label: "Payment recorded · incl. demo", count: paidEnquiryIds.size },
-  ];
-  const packageFunnel = [
-    { label: "Preparing", count: giftPackages.filter(p => p.preparation_status !== "not_started").length },
-    { label: "Dispatched", count: giftPackages.filter(p => ["dispatched","in_transit","delivery_attempted","delivered"].includes(p.dispatch_status)).length },
-    { label: "Delivered", count: giftPackages.filter(p => p.dispatch_status === "delivered").length },
-    { label: "Customer confirmed", count: giftPackages.filter(p => p.customer_confirmation_status === "confirmed").length },
-    { label: "Review received", count: giftPackages.filter(p => ["received","published"].includes(p.review_status)).length },
-  ];
   const shownEnquiries = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -509,7 +480,7 @@ export default function AdminDashboard() {
         const now = new Date();
         const periodStart = new Date(now); periodStart.setHours(0,0,0,0); periodStart.setDate(periodStart.getDate() - days + 1);
         const priorStart = new Date(periodStart); priorStart.setDate(priorStart.getDate() - days);
-        const inRange = (date: string | null | undefined, from: Date, to: Date) => !!date && new Date(date).getTime() >= from.getTime() && new Date(date).getTime() <= to.getTime();
+        const inRange = (date: string | null | undefined, from: Date, to: Date) => !!date && new Date(date).getTime() >= from.getTime() && new Date(date).getTime() < to.getTime();
         const periodEnquiries = enquiries.filter(e => inRange(e.created_at, periodStart, now) && e.order_stage !== "cancelled");
         const priorEnquiries = enquiries.filter(e => inRange(e.created_at, priorStart, periodStart) && e.order_stage !== "cancelled");
         const verified = payments.filter(p => p.provider_signature_verified === true && ["succeeded","partially_refunded","refunded"].includes(p.status));
@@ -521,7 +492,7 @@ export default function AdminDashboard() {
         const conversion = periodEnquiries.length ? paidOrders / periodEnquiries.length * 100 : 0;
         const priorConversion = priorEnquiries.length ? priorPaidOrders / priorEnquiries.length * 100 : 0;
         const changePct = (current:number, previous:number) => previous ? ((current-previous)/previous)*100 : null;
-        const changeLabel = (current:number, previous:number, suffix="%") => { const v=changePct(current,previous); return v === null ? "No prior-period baseline" : (v>=0?"↑ ":"↓ ")+Math.abs(v).toFixed(1)+suffix+" vs previous "+days+" days"; };
+        const changeLabel = (current:number, previous:number, suffix="%") => { const v=changePct(current,previous); return v === null ? "No prior-period baseline" : (v>=0?"↑ ":"↓ ")+Math.abs(v).toFixed(1)+suffix+" vs previous "+days+" days"; };\n        const conversionChange = priorEnquiries.length ? ((conversion-priorConversion)>=0?"↑ ":"↓ ")+Math.abs(conversion-priorConversion).toFixed(1)+" pp vs previous "+days+" days" : "No prior-period baseline";
         const qualified = periodEnquiries.filter(e=>["qualified","order_confirmed","payment_received"].includes(e.order_stage)).length;
         const confirmed = periodEnquiries.filter(e=>["order_confirmed","payment_received"].includes(e.order_stage)).length;
         const funnel = [
@@ -557,7 +528,7 @@ export default function AdminDashboard() {
         });
         const maxRevenue = Math.max(1,...buckets.map(b=>b.revenue));
         const maxOrders = Math.max(1,...buckets.map(b=>b.orders));
-        const section = (key:keyof typeof overviewSections, title:string, icon:string, summary:string, body:React.ReactNode) => <section className="overview-section">
+        const section = (key:keyof typeof overviewSections, title:string, icon:string, summary:string, body:ReactNode) => <section className="overview-section">
           <button type="button" className="overview-section-heading" onClick={()=>setOverviewSections(v=>({...v,[key]:!v[key]}))}>
             <span className="overview-section-title"><span className="overview-chevron">{overviewSections[key]?"⌄":"›"}</span><span className="overview-section-icon">{icon}</span><b>{title}</b></span><span className="overview-section-summary">{summary}</span>
           </button>
@@ -570,7 +541,7 @@ export default function AdminDashboard() {
             <div className="overview-kpis">
               <article className="overview-kpi"><span>Net revenue</span><strong>{money(revenue)}</strong><small>{changeLabel(revenue,priorRevenue)}</small></article>
               <article className="overview-kpi"><span>Paid orders</span><strong>{paidOrders}</strong><small>{changeLabel(paidOrders,priorPaidOrders)}</small></article>
-              <article className="overview-kpi"><span>Conversion</span><strong>{conversion.toFixed(1)}%</strong><small>{changeLabel(conversion,priorConversion," pp")}</small></article>
+              <article className="overview-kpi"><span>Conversion</span><strong>{conversion.toFixed(1)}%</strong><small>{conversionChange}</small></article>
             </div>
             <p className="overview-data-note">Revenue and paid orders include only successful payments with verified gateway signatures. Demo checkouts are excluded.</p>
           </>)}
@@ -579,7 +550,7 @@ export default function AdminDashboard() {
               <div className="overview-chart-controls"><div className="overview-segments">{[["both","Revenue & Orders"],["revenue","Revenue"],["orders","Orders"]].map(([value,label])=><button type="button" key={value} className={trendMetric===value?"active":""} onClick={()=>setTrendMetric(value)}>{label}</button>)}</div><div className="overview-segments compact">{[["daily","Daily"],["weekly","Weekly"],["monthly","Monthly"]].map(([value,label])=><button type="button" key={value} className={trendGrouping===value?"active":""} onClick={()=>setTrendGrouping(value)}>{label}</button>)}</div></div>
               <div className="overview-chart">
                 <div className="overview-chart-grid">{[0,1,2,3].map(n=><span key={n}>{money(maxRevenue*(3-n)/3)}</span>)}</div>
-                <div className="overview-chart-bars">{buckets.map((b,i)=><div className="overview-chart-column" key={i}><div className="overview-chart-bar-stack">
+                <div className="overview-chart-bars" style={{gridTemplateColumns:`repeat(${buckets.length},minmax(0,1fr))`}}>{buckets.map((b,i)=><div className="overview-chart-column" key={i}><div className="overview-chart-bar-stack">
                   {trendMetric!=="orders"&&<i className="revenue-bar" style={{height:(b.revenue/maxRevenue*100)+"%"}} title={money(b.revenue)}/>}
                   {trendMetric!=="revenue"&&<i className="orders-bar" style={{height:(b.orders/maxOrders*100)+"%"}} title={b.orders+" orders"}/>}
                 </div><small>{b.label}</small></div>)}</div>
