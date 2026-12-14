@@ -1569,3 +1569,28 @@ input,textarea,select{accent-color:var(--taupe)}
     gap:12px !important;
   }
 }
+
+
+/* Break the custom builder out of its constrained content column on tablet/mobile.
+   The section can be viewport-wide while the desktop hero/catalogue remains unchanged. */
+@media(max-width:900px){
+  #collection .custom-builder-layout{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    width:calc(100vw - 48px) !important;
+    max-width:calc(100vw - 48px) !important;
+    margin-left:calc(50% - 50vw + 24px) !important;
+    margin-right:0 !important;
+    box-sizing:border-box !important;
+  }
+  #collection .custom-builder-products{
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+    justify-self:stretch !important;
+  }
+  #collection .custom-builder-products > .product-grid{
+    width:100% !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  }
+}
