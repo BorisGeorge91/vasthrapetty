@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import CartActionControl from "@/components/CartActionControl";
+import StoreProductCard from "@/components/StoreProductCard";
 import TestimonialsRibbon, { type CustomerTestimonial } from "@/components/TestimonialsRibbon";
 
 type Product = {
@@ -569,10 +569,18 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     <TestimonialsRibbon testimonials={testimonials}/>
     <section className="homepage-hero" aria-label="Featured products and brand film">
       {heroProducts.length > 0 && <div className="hero-products-section">
-        <div className={`hero-products-grid hero-products-count-${Math.min(heroProducts.length, 10)}`}>{heroProducts.map(product => <article className="hero-product-card" key={product.id}>
-          <Link href={product.isCuratedHamper ? `/item/hamper/${product.id.replace("curated-hamper:","")}` : `/item/${product.catalogueType || "product"}/${product.id}`} className="hero-product-image" aria-label={`View ${product.name}`}>{product.imageUrl ? <Image src={product.imageUrl} alt={product.name} width={640} height={640} unoptimized/> : <span>{product.name}</span>}{(product.heroBadgeLabel || product.heroBadgeSubtitle || product.heroCountdownAt) ? <span className="hero-product-sticker">{product.heroBadgeLabel ? <strong>{product.heroBadgeLabel}</strong> : null}{product.heroBadgeSubtitle ? <small>{product.heroBadgeSubtitle}</small> : null}{product.heroCountdownAt ? <HeroCountdown target={product.heroCountdownAt}/> : null}</span> : null}</Link>
-          <div className="hero-product-info"><div className="eyebrow">{product.categoryName || "Featured selection"}</div><h2>{product.name}</h2><PriceDisplay price={Number(product.price)} salePrice={product.salePrice} className="hero-product-price"/><CartActionControl name={product.name} price={effectivePrice(Number(product.price),product.salePrice)} quantity={cart.filter(line=>line.productId===product.id&&(product.isCuratedHamper||product.id.startsWith("curated-hamper:")||line.hamperId===activeHamperId)).reduce((sum,line)=>sum+line.quantity,0)} addLabel={product.isCuratedHamper||product.id.startsWith("curated-hamper:")?"Add to cart":"Add to hamper"} statusLabel={product.isCuratedHamper||product.id.startsWith("curated-hamper:")?"In your shopping bag":"In your hamper"} onAdd={()=>product.isCuratedHamper||product.id.startsWith("curated-hamper:")?addToCart(product.id):changeCartHamperQuantity(product.id,1)} onRemoveOne={()=>product.isCuratedHamper||product.id.startsWith("curated-hamper:")?removeOneFromCart(product.id):changeCartHamperQuantity(product.id,-1)}/></div>
-        </article>)}</div>
+        <div className={`hero-products-grid hero-products-count-${Math.min(heroProducts.length, 10)}`}>{heroProducts.map(product => {
+          const isHamper = Boolean(product.isCuratedHamper || product.id.startsWith("curated-hamper:"));
+          return <StoreProductCard key={product.id} name={product.name}
+            href={isHamper ? `/item/hamper/${product.id.replace("curated-hamper:","")}` : `/item/${product.catalogueType || "product"}/${product.id}`}
+            imageUrl={product.imageUrl} price={Number(product.price)} salePrice={product.salePrice}
+            eyebrow={product.categoryName || "Featured selection"}
+            badge={(product.heroBadgeLabel || product.heroBadgeSubtitle || product.heroCountdownAt) ? <span className="hero-product-sticker">{product.heroBadgeLabel ? <strong>{product.heroBadgeLabel}</strong> : null}{product.heroBadgeSubtitle ? <small>{product.heroBadgeSubtitle}</small> : null}{product.heroCountdownAt ? <HeroCountdown target={product.heroCountdownAt}/> : null}</span> : null}
+            quantity={cart.filter(line=>line.productId===product.id&&(isHamper||line.hamperId===activeHamperId)).reduce((sum,line)=>sum+line.quantity,0)}
+            addLabel={isHamper ? "Add to cart" : "Add to hamper"} statusLabel={isHamper ? "In your shopping bag" : "In your hamper"}
+            onAdd={()=>isHamper ? addToCart(product.id) : changeCartHamperQuantity(product.id,1)}
+            onRemoveOne={()=>isHamper ? removeOneFromCart(product.id) : changeCartHamperQuantity(product.id,-1)}/>;
+        })}</div>
       </div>}
       <div className="hero-film-panel"><video className="hero-video-media" autoPlay muted loop playsInline preload="metadata" aria-label="Vasthrapetty collection film"><source src="/videos/vasthrapetty-hero.mp4" type="video/mp4"/>Your browser does not support HTML5 video.</video></div>
     </section>
