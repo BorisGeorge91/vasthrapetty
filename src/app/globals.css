@@ -1626,3 +1626,129 @@ input,textarea,select{accent-color:var(--taupe)}
     line-height:1.2 !important;
   }
 }
+
+
+/* Storefront card sizing tokens.
+   Curated and custom-hamper cards share the same visual dimensions;
+   their parent grids intentionally retain different column counts.
+   Hero cards keep their independent count-aware composition. */
+#collection{
+  --store-card-image-ratio:1 / 1.08;
+  --store-card-content-padding:clamp(10px,.9vw,13px);
+  --store-card-content-gap:7px;
+  --store-card-title-size:clamp(15px,1.05vw,18px);
+  --store-card-title-line-height:1.2;
+  --store-card-price-size:17px;
+  --store-card-action-height:40px;
+  --store-card-radius:10px;
+  --store-card-border:#a99d8b;
+  --store-card-surface:#faf8f4;
+}
+#collection .curated-hamper-grid,
+#collection .custom-builder-grid,
+#collection .custom-addon-grid{
+  display:grid !important;
+  align-items:stretch;
+}
+#collection .curated-hamper-grid{
+  grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+  gap:clamp(10px,.9vw,14px) !important;
+}
+#collection .custom-builder-grid,
+#collection .custom-addon-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:14px !important;
+}
+#collection .curated-hamper-grid .store-product-card,
+#collection .custom-builder-grid .product-card,
+#collection .custom-addon-grid .product-card{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  height:100%;
+  min-height:0;
+  margin:0;
+  transform:none;
+  overflow:hidden;
+  border:1px solid var(--store-card-border);
+  border-radius:var(--store-card-radius);
+  background:var(--store-card-surface);
+}
+#collection .curated-hamper-grid .hero-product-image,
+#collection .custom-builder-grid .product-image,
+#collection .custom-addon-grid .product-image{
+  display:block;
+  width:100%;
+  height:auto !important;
+  min-height:0;
+  aspect-ratio:var(--store-card-image-ratio);
+  overflow:hidden;
+  flex:0 0 auto;
+}
+#collection .curated-hamper-grid .hero-product-image img,
+#collection .custom-builder-grid .product-image img,
+#collection .custom-addon-grid .product-image img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+#collection .curated-hamper-grid .hero-product-info,
+#collection .custom-builder-grid .product-info,
+#collection .custom-addon-grid .product-info{
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-width:0;
+  gap:var(--store-card-content-gap);
+  padding:var(--store-card-content-padding);
+  box-sizing:border-box;
+}
+#collection .curated-hamper-grid .hero-product-info h2,
+#collection .custom-builder-grid .product-info h3,
+#collection .custom-addon-grid .product-info h3{
+  margin:0;
+  font-size:var(--store-card-title-size);
+  line-height:var(--store-card-title-line-height);
+  overflow-wrap:normal;
+  word-break:normal;
+}
+#collection .curated-hamper-grid .hero-product-price .current-price,
+#collection .custom-builder-grid .product-info .current-price,
+#collection .custom-addon-grid .product-info .current-price{
+  font-size:var(--store-card-price-size);
+}
+#collection .curated-hamper-grid .cart-action-control,
+#collection .custom-builder-grid .cart-action-control,
+#collection .custom-addon-grid .cart-action-control{
+  width:100%;
+  min-width:0;
+  margin-top:auto;
+}
+#collection .curated-hamper-grid .cart-action-control button,
+#collection .custom-builder-grid .cart-action-control button,
+#collection .custom-addon-grid .cart-action-control button,
+#collection .custom-builder-grid .product-add-button,
+#collection .custom-addon-grid .product-add-button{
+  min-height:var(--store-card-action-height);
+  max-width:100%;
+  box-sizing:border-box;
+}
+@media(max-width:1100px){
+  #collection .curated-hamper-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+}
+@media(max-width:900px){
+  #collection .custom-builder-grid,
+  #collection .custom-addon-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
+@media(max-width:760px){
+  #collection .curated-hamper-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
+@media(max-width:480px){
+  #collection .curated-hamper-grid,
+  #collection .custom-builder-grid,
+  #collection .custom-addon-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:9px !important}
+  #collection{--store-card-content-padding:9px;--store-card-title-size:15px;--store-card-price-size:16px}
+}
