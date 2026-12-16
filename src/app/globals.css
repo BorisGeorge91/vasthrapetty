@@ -1596,11 +1596,33 @@ input,textarea,select{accent-color:var(--taupe)}
 }
 
 
-/* Custom hamper desktop grid must override the global six-column catalogue rule.
-   Mobile already has a two-column override; preserve that behaviour unchanged. */
-@media(min-width:761px){
+/* Custom hamper desktop cards: match the curated-hamper card footprint.
+   Four compact columns fit the builder's product pane; mobile rules remain as-is. */
+@media(min-width:901px){
   #collection .custom-builder-products > .product-grid,
-  #collection .custom-builder-products .custom-addon-catalogue > .product-grid{
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  #collection .custom-addon-catalogue > .product-grid{
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:14px !important;
+  }
+  #collection .custom-builder-products .product-card,
+  #collection .custom-addon-catalogue .product-card{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    transform:none !important;
+  }
+  #collection .custom-builder-products .product-image,
+  #collection .custom-addon-catalogue .product-image{
+    height:220px !important;
+  }
+  #collection .custom-builder-products .product-info,
+  #collection .custom-addon-catalogue .product-info{
+    padding:13px 13px 15px !important;
+    gap:7px !important;
+  }
+  #collection .custom-builder-products .product-info h3,
+  #collection .custom-addon-catalogue .product-info h3{
+    font-size:18px !important;
+    line-height:1.2 !important;
   }
 }
