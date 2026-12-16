@@ -1594,3 +1594,13 @@ input,textarea,select{accent-color:var(--taupe)}
     grid-template-columns:repeat(2,minmax(0,1fr)) !important;
   }
 }
+
+
+/* Custom hamper desktop grid must override the global six-column catalogue rule.
+   Mobile already has a two-column override; preserve that behaviour unchanged. */
+@media(min-width:761px){
+  #collection .custom-builder-products > .product-grid,
+  #collection .custom-builder-products .custom-addon-catalogue > .product-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  }
+}
