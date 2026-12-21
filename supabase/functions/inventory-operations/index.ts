@@ -68,11 +68,12 @@ Deno.serve(async (req: Request) => {
         .select("id, status, metadata").eq("provider_order_id", body.providerOrderId)
         .eq("provider", "cashfree").maybeSingle();
       if (lookupError || !payment) return json({ error: "Payment record not found." }, 404);
-      if (payment.status === "succeeded") return json({ ok: true, alreadySucceeded: true });
-      const { error: updateError } = await supabase.from("payments")
-        .update({ status: "succeeded", provider_payment_id: body.paymentId ?? null, provider_signature_verified: true, paid_at: new Date().toISOString() })
-        .eq("id", payment.id);
-      if (updateError) return json({ error: "Could not update payment status." }, 500);
+      if (payment.status !== "succeeded") {
+        const { error: updateError } = await supabase.from("payments")
+          .update({ status: "succeeded", provider_payment_id: body.paymentId ?? null, provider_signature_verified: true, paid_at: new Date().toISOString() })
+          .eq("id", payment.id);
+        if (updateError) return json({ error: "Could not update payment status." }, 500);
+      }
       const reservationId = (payment.metadata as Record<string, unknown>)?.reservation_id;
       if (typeof reservationId === "string" && uuidPattern.test(reservationId)) {
         const { error: commitError } = await supabase.rpc("commit_enquiry_inventory", {
