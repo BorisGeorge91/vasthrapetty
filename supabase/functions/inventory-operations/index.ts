@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Inventory service is not configured." }, 503);
   }
 
-  let body: { action?: string; enquiryId?: string; reservationId?: string; paymentId?: string };
+  let body: { action?: string; enquiryId?: string; reservationId?: string; paymentId?: string; providerOrderId?: string; paymentSessionId?: string };
   try {
     body = await req.json();
   } catch {
@@ -44,6 +44,115 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
+
+    if (body.action === "prepare_checkout") {
+      if (!body.enquiryId || !uuidPattern.test(body.enquiryId)) {
+        return json({ error: "A valid enquiryId is required." }, 400);
+      }
+
+      const { data: packages, error: packageError } = await supabase
+        .from("gift_packages")
+        .select("id, hamper_type, hamper_price_snapshot")
+        .eq("enquiry_id", body.enquiryId);
+      if (packageError || !packages?.length) {
+        console.error("Checkout package lookup failed:", packageError?.message ?? "No packages");
+        return json({ error: "The order has no saved gift packages." }, 422);
+      }
+
+      const packageIds = packages.map((item) => item.id);
+      const [{ data: items, error: itemsError }, { data: addons, error: addonsError }] = await Promise.all([
+        supabase.from("gift_package_items").select("gift_package_id, unit_price_snapshot, quantity").in("gift_package_id", packageIds),
+        supabase.from("gift_package_addons").select("gift_package_id, addon_product_id, unit_price_snapshot, quantity").in("gift_package_id", packageIds),
+      ]);
+      if (itemsError || addonsError) {
+        console.error("Checkout line lookup failed:", itemsError?.message ?? addonsError?.message);
+        return json({ error: "Could not calculate the order total." }, 500);
+      }
+
+      let amount = 0;
+      for (const pkg of packages) {
+        if (pkg.hamper_type === "curated") {
+          const price = Number(pkg.hamper_price_snapshot);
+          if (!Number.isFinite(price) || price < 0) return json({ error: "A curated hamper has an invalid saved price." }, 422);
+          amount += price;
+        } else {
+          for (const item of (items ?? []).filter((line) => line.gift_package_id === pkg.id)) {
+            const price = Number(item.unit_price_snapshot);
+            const quantity = Number(item.quantity);
+            if (!Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 1) {
+              return json({ error: "A custom hamper contains an invalid item price or quantity." }, 422);
+            }
+            amount += price * quantity;
+          }
+          for (const addon of (addons ?? []).filter((line) => line.gift_package_id === pkg.id)) {
+            if (!addon.addon_product_id || addon.unit_price_snapshot === null) {
+              return json({ error: "A custom add-on is missing a catalogue price. Please remove it and add it again." }, 422);
+            }
+            const price = Number(addon.unit_price_snapshot);
+            const quantity = Number(addon.quantity);
+            if (!Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 1) {
+              return json({ error: "A custom hamper contains an invalid add-on price or quantity." }, 422);
+            }
+            amount += price * quantity;
+          }
+        }
+      }
+
+      if (!Number.isFinite(amount) || amount <= 0) return json({ error: "The order total must be greater than zero." }, 422);
+      const roundedAmount = Math.round(amount * 100) / 100;
+
+      const { data: reservationId, error: reservationError } = await supabase.rpc("reserve_enquiry_inventory", {
+        p_enquiry_id: body.enquiryId,
+      });
+      if (reservationError) {
+        console.error("Checkout reservation failed:", reservationError.message);
+        return json({ error: reservationError.message }, 409);
+      }
+
+      const { data: payment, error: paymentError } = await supabase
+        .from("payments")
+        .insert({ enquiry_id: body.enquiryId, amount: roundedAmount, currency: "INR", provider: "cashfree", status: "created", metadata: { reservation_id: reservationId } })
+        .select("id")
+        .single();
+      if (paymentError || !payment) {
+        await supabase.rpc("release_enquiry_inventory", { p_reservation_id: reservationId });
+        console.error("Payment record creation failed:", paymentError?.message);
+        return json({ error: "Could not prepare the payment record." }, 500);
+      }
+
+      const { error: linkError } = await supabase
+        .from("inventory_reservations")
+        .update({ payment_id: payment.id })
+        .eq("id", reservationId);
+      if (linkError) {
+        await supabase.from("payments").delete().eq("id", payment.id);
+        await supabase.rpc("release_enquiry_inventory", { p_reservation_id: reservationId });
+        console.error("Reservation linking failed:", linkError.message);
+        return json({ error: "Could not link the payment to the stock reservation." }, 500);
+      }
+
+      return json({ ok: true, reservationId, paymentId: payment.id, amount: roundedAmount, currency: "INR" });
+    }
+
+    if (body.action === "attach_order") {
+      if (!body.paymentId || !uuidPattern.test(body.paymentId) || !body.providerOrderId || !body.paymentSessionId) {
+        return json({ error: "Payment ID, provider order ID and payment session ID are required." }, 400);
+      }
+      const { data, error } = await supabase
+        .from("payments")
+        .update({ provider_order_id: body.providerOrderId, status: "pending", metadata: { cashfree_payment_session_id: body.paymentSessionId } })
+        .eq("id", body.paymentId)
+        .eq("provider", "cashfree")
+        .in("status", ["created", "pending"])
+        .select("id")
+        .maybeSingle();
+      if (error || !data) {
+        console.error("Cashfree order attachment failed:", error?.message ?? "Payment not found");
+        return json({ error: "Could not attach the Cashfree order." }, 409);
+      }
+      return json({ ok: true });
+    }
+
     if (body.action === "reserve") {
       if (!body.enquiryId || !uuidPattern.test(body.enquiryId)) {
         return json({ error: "A valid enquiryId is required." }, 400);
