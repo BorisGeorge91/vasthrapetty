@@ -6,6 +6,7 @@ import Link from "next/link";
 import StoreProductCard from "@/components/StoreProductCard";
 import CartActionControl from "@/components/CartActionControl";
 import TestimonialsRibbon, { type CustomerTestimonial } from "@/components/TestimonialsRibbon";
+import CashfreeCheckout from "@/components/CashfreeCheckout";
 
 type Product = {
   id: string;
@@ -165,11 +166,8 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   const [submitting,setSubmitting] = useState(false);
   const [error,setError] = useState("");
   const [success,setSuccess] = useState(false);
-  const [demoPaymentStatus,setDemoPaymentStatus] = useState<"ready"|"failed"|"paid">("ready");
   const [submittedEnquiryId,setSubmittedEnquiryId] = useState("");
   const [submittedAmount,setSubmittedAmount] = useState(0);
-  const [paymentBusy,setPaymentBusy] = useState(false);
-  const [paymentError,setPaymentError] = useState("");
   const [cart,setCart] = useState<CartLine[]>([]);
   const [hamperDraft,setHamperDraft] = useState<CartLine[]>([]);
   const [recentlyAddedCustomHamper,setRecentlyAddedCustomHamper] = useState<{id:string;items:Product[]}|null>(null);
@@ -533,28 +531,12 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
       setSubmittedEnquiryId(String(result.enquiryId || ""));
       setSubmittedAmount(cartTotal);
-      setDemoPaymentStatus("ready");
       setSuccess(true);
     } catch(e) {
       setError("We couldn’t complete your request just now. Please try again.");
     } finally { setSubmitting(false); }
   }
-  async function recordDemoPayment(next: "failed" | "succeeded") {
-    if (!submittedEnquiryId || paymentBusy) return;
-    setPaymentBusy(true); setPaymentError("");
-    try {
-      const response = await fetch("/api/enquiries/" + submittedEnquiryId + "/demo-payment", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: next }),
-      });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || "We couldn't record this demo payment attempt.");
-      setDemoPaymentStatus(next === "failed" ? "failed" : "paid");
-    } catch (e) {
-      setPaymentError(e instanceof Error ? e.message : "We couldn't record this demo payment attempt.");
-    } finally { setPaymentBusy(false); }
-  }
-  function reset() {setGiftPackages([]);if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setDemoPaymentStatus("ready");setSubmittedEnquiryId("");setSubmittedAmount(0);setCart([]);setHamperDraft([]);setCartOpen(false);}
+  function reset() {setGiftPackages([]);if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setSubmittedEnquiryId("");setSubmittedAmount(0);setCart([]);setHamperDraft([]);setCartOpen(false);}
 
   const today=new Date(); const minDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const googleMapsUrl=form.deliveryLat!==null && form.deliveryLon!==null
@@ -633,37 +615,19 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       <div className="section-heading"><div className="eyebrow">Begin a conversation</div><h2>Tell us what you have in mind.</h2><p>Share a few details and our team will help bring your gifting idea together.</p></div>
       <div className="enquiry-wrap">
       {success ? <div className="success-card" role="status">
-        <div className="eyebrow">Demo checkout · No real payment</div>
-        {demoPaymentStatus === "ready" && <>
-          <div className="success-check">₹</div><h2>Review your test checkout.</h2>
-          <p>Your enquiry has been saved. You can now simulate the payment experience. No money will be collected.</p>
-          {submittedEnquiryId && <p><b>Enquiry reference:</b> {submittedEnquiryId}</p>}
-          <div className="demo-payment-summary">
-            <div><span>Selected products</span><b>₹{submittedAmount.toLocaleString("en-IN")}</b></div>
-            {cartProducts.map(line=><div key={line.productId}><span>{line.product.name} × {line.quantity}</span><span>₹{(effectivePrice(Number(line.product.price),line.product.salePrice)*line.quantity).toLocaleString("en-IN")}</span></div>)}
-            <div><span>Custom additions</span><span>Pricing not configured</span></div>
-            <div><span>Delivery</span><span>To be configured</span></div>
-            <div><span>Taxes</span><span>To be confirmed</span></div>
-            <div className="demo-payment-total"><span>Indicative product subtotal</span><b>₹{submittedAmount.toLocaleString("en-IN")}</b></div>
-          </div>
-          <p className="demo-payment-notice">TEST MODE ONLY. This amount is an indicative product subtotal, not a final payable total. Add-on pricing, delivery and taxes are not included. No gateway is connected.</p>
-          {paymentError && <p className="form-error" role="alert">{paymentError}</p>}
-          <div className="form-actions demo-payment-actions">
-            <button type="button" className="button button-outline" disabled={paymentBusy} onClick={()=>recordDemoPayment("failed")}>{paymentBusy ? "Recording…" : "Simulate failed payment"}</button>
-            <button type="button" className="button" disabled={paymentBusy} onClick={()=>recordDemoPayment("succeeded")}>{paymentBusy ? "Recording…" : "Simulate successful payment ↗"}</button>
-          </div>
-        </>}
-        {demoPaymentStatus === "failed" && <>
-          <div className="success-check">!</div><h2>Payment not completed.</h2>
-          <p>This is a simulated failure. No money was charged and your enquiry remains saved for admin review.</p>
-          <div className="form-actions demo-payment-actions"><button type="button" className="button button-outline" onClick={reset}>Return to storefront</button><button type="button" className="button" onClick={()=>{setPaymentError("");setDemoPaymentStatus("ready");}}>Try demo payment again</button></div>
-        </>}
-        {demoPaymentStatus === "paid" && <>
-          <div className="success-check">✓</div><div className="eyebrow">Demo payment complete</div><h2>Test payment successful.</h2>
-          <p>This is a simulated success only. No money was charged, no payment gateway was contacted, and the enquiry is not marked as a real paid order.</p>
-          {submittedEnquiryId && <p><b>Enquiry reference:</b> {submittedEnquiryId}</p>}
-          <button className="button button-outline" onClick={reset}>Start another test</button>
-        </>}
+        <div className="eyebrow">Cashfree checkout · Sandbox mode</div>
+        <div className="success-check">₹</div>
+        <h2>Your gifting order is ready.</h2>
+        <p>Your enquiry and recipient details have been saved. Continue to Cashfree's secure test checkout to complete a sandbox payment.</p>
+        {submittedEnquiryId && <p><b>Enquiry reference:</b> {submittedEnquiryId}</p>}
+        <div className="demo-payment-summary">
+          <div><span>Indicative product subtotal</span><b>₹{submittedAmount.toLocaleString("en-IN")}</b></div>
+          {cartProducts.map(line=><div key={line.productId}><span>{line.product.name} × {line.quantity}</span><span>₹{(effectivePrice(Number(line.product.price),line.product.salePrice)*line.quantity).toLocaleString("en-IN")}</span></div>)}
+          <div><span>Final payable amount</span><span>Recalculated securely from saved catalogue prices</span></div>
+          <div><span>Delivery and taxes</span><span>Not included; to be confirmed separately</span></div>
+        </div>
+        <CashfreeCheckout enquiryId={submittedEnquiryId}/>
+        <p className="form-note">Sandbox only. No live payment will be collected.</p>
       </div> :
       <form className="enquiry-card" onSubmit={submit} noValidate onKeyDown={e=>{if(e.key==="Enter" && (e.target as HTMLElement).tagName!=="TEXTAREA" && (e.target as HTMLElement).tagName!=="BUTTON"){e.preventDefault();}}}>
         <div className="eyebrow">Your gifting brief · Step {String(step+1).padStart(2,"0")} of 03</div><div className="step-top"><h2>{steps[step]}</h2><span>{Math.round(((step+1)/3)*100)}%</span></div><div className="progress-track"><span style={{width:`${((step+1)/3)*100}%`}}/></div>
