@@ -2,6 +2,15 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Script from "next/script";
+
+declare global {
+  interface Window {
+    Cashfree?: (options: { mode: "sandbox" }) => {
+      checkout: (options: { paymentSessionId: string; redirectTarget: "_self" }) => Promise<void>;
+    };
+  }
+}
 
 type Product = {
   id: string;
@@ -407,10 +416,19 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
       const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, cartItems: cartProducts.filter(line => !line.product.isCuratedHamper && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(line.productId)).map(line => ({ productId: line.productId, quantity: line.quantity })), giftingArrangement, giftPackages: recipients.flatMap(recipient => recipient.assignedHamperIds.map(hamperId => { const pkg = giftPackages.find(item => item.id === hamperId)!; return { ...pkg, recipientName: recipient.name, occasion: recipient.occasion, deliveryDate: recipient.deliveryDate, deliveryAddress: recipient.deliveryAddress, deliveryPostcode: recipient.deliveryPostcode, deliveryLat: recipient.deliveryLat, deliveryLon: recipient.deliveryLon, deliveryInstructions: recipient.deliveryInstructions, recipientMessage: recipient.recipientMessage, items: pkg.hamperType === "curated" ? [] : pkg.items.filter(item => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(item.productId)), addons: pkg.addons.filter(addon => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(addon.productId)).map(addon => ({ addonId: addon.productId, quantity: addon.quantity })) }; }))})});
       const result=await response.json();
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
-      setSubmittedEnquiryId(String(result.enquiryId || ""));
-      setSubmittedAmount(cartTotal);
-      setDemoPaymentStatus("ready");
-      setSuccess(true);
+      const enquiryId = String(result.enquiryId || "");
+      if (!enquiryId) throw new Error("The enquiry reference was not returned.");
+      setSubmittedEnquiryId(enquiryId);
+      const paymentResponse = await fetch("/api/payments/cashfree/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enquiryId }),
+      });
+      const payment = await paymentResponse.json();
+      if (!paymentResponse.ok || !payment.ok) throw new Error(payment.error || "We couldn't start the Cashfree sandbox checkout.");
+      if (!window.Cashfree) throw new Error("The secure checkout is still loading. Please try again in a moment.");
+      const cashfree = window.Cashfree({ mode: "sandbox" });
+      await cashfree.checkout({ paymentSessionId: payment.paymentSessionId, redirectTarget: "_self" });
     } catch(e) {
       setError("We couldn’t complete your request just now. Please try again.");
     } finally { setSubmitting(false); }
@@ -438,6 +456,7 @@ export default function Storefront({ products, addons = [], curatedHampers = [] 
     : "";
 
   return <main>
+    <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />
     <div className="announcement">Thoughtful gifting · Considered details · Made personal</div>
     <header className="site-header">
       <a className="brand" href="#" aria-label="Vasthrapetty home"><img className="brand-logo" src="/images/vasthrapetty-emblem.png" alt="" /><span className="brand-wordmark">VASTHRAPETTY</span></a>
