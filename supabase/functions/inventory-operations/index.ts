@@ -180,9 +180,12 @@ Deno.serve(async (req: Request) => {
       if (!body.paymentId || !uuidPattern.test(body.paymentId) || !body.providerOrderId || !body.paymentSessionId) {
         return json({ error: "Payment ID, provider order ID and payment session ID are required." }, 400);
       }
+      const { data: existing, error: existingError } = await supabase
+        .from("payments").select("metadata").eq("id", body.paymentId).eq("provider", "cashfree").maybeSingle();
+      if (existingError || !existing) return json({ error: "Payment record not found." }, 404);
       const { data, error } = await supabase
         .from("payments")
-        .update({ provider_order_id: body.providerOrderId, status: "pending", metadata: { cashfree_payment_session_id: body.paymentSessionId } })
+        .update({ provider_order_id: body.providerOrderId, status: "pending", metadata: { ...(existing.metadata as Record<string, unknown>), cashfree_payment_session_id: body.paymentSessionId } })
         .eq("id", body.paymentId)
         .eq("provider", "cashfree")
         .in("status", ["created", "pending"])
