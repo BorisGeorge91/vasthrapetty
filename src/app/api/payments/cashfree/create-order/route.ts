@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const internalSecret = process.env.VASTHRAPETTY_INTERNAL_SECRET;
   if (!supabaseUrl || !internalSecret) return NextResponse.json({ error: "Payment service is not configured." }, { status: 503 });
   try {
-    const response = await fetch(supabaseUrl.replace(/\\/+$/, "") + "/functions/v1/cashfree-create-order", {
+    const response = await fetch((supabaseUrl.endsWith("/") ? supabaseUrl.slice(0, -1) : supabaseUrl) + "/functions/v1/cashfree-create-order", {
       method: "POST", cache: "no-store",
       headers: { "Content-Type": "application/json", "x-internal-secret": internalSecret, "x-app-base-url": new URL(request.url).origin },
       body: JSON.stringify({ enquiryId: payload.enquiryId }),
