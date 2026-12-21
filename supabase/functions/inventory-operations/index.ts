@@ -45,6 +45,48 @@ Deno.serve(async (req: Request) => {
 
   try {
 
+
+    if (body.action === "payment_context") {
+      if (!body.paymentId || !uuidPattern.test(body.paymentId)) return json({ error: "A valid paymentId is required." }, 400);
+      const { data: payment, error: paymentError } = await supabase.from("payments")
+        .select("id, enquiry_id, amount, currency, provider, status")
+        .eq("id", body.paymentId).eq("provider", "cashfree").maybeSingle();
+      if (paymentError || !payment) return json({ error: "Payment record not found." }, 404);
+      const { data: enquiry, error: enquiryError } = await supabase.from("enquiries")
+        .select("customer_id").eq("id", payment.enquiry_id).maybeSingle();
+      if (enquiryError || !enquiry) return json({ error: "Order details not found." }, 404);
+      const { data: customer } = await supabase.from("customers")
+        .select("full_name, whatsapp_number, email").eq("id", enquiry.customer_id).maybeSingle();
+      return json({ ok: true, payment, customer: customer ?? {} });
+    }
+
+    if (body.action === "payment_succeeded") {
+      if (!body.providerOrderId || typeof body.providerOrderId !== "string" || !body.providerOrderId.length) {
+        return json({ error: "A provider order ID is required." }, 400);
+      }
+      const { data: payment, error: lookupError } = await supabase.from("payments")
+        .select("id, status, metadata").eq("provider_order_id", body.providerOrderId)
+        .eq("provider", "cashfree").maybeSingle();
+      if (lookupError || !payment) return json({ error: "Payment record not found." }, 404);
+      if (payment.status === "succeeded") return json({ ok: true, alreadySucceeded: true });
+      const { error: updateError } = await supabase.from("payments")
+        .update({ status: "succeeded", provider_payment_id: body.paymentId ?? null, provider_signature_verified: true, paid_at: new Date().toISOString() })
+        .eq("id", payment.id);
+      if (updateError) return json({ error: "Could not update payment status." }, 500);
+      const reservationId = (payment.metadata as Record<string, unknown>)?.reservation_id;
+      if (typeof reservationId === "string" && uuidPattern.test(reservationId)) {
+        const { error: commitError } = await supabase.rpc("commit_enquiry_inventory", {
+          p_reservation_id: reservationId, p_payment_id: payment.id,
+        });
+        if (commitError) {
+          console.error("Payment succeeded but inventory commit failed:", commitError.message);
+          return json({ error: "Payment is verified, but inventory confirmation needs attention.", paymentId: payment.id }, 500);
+        }
+      }
+      await supabase.from("enquiries").update({ order_stage: "payment_received" }).eq("id", payment.enquiry_id);
+      return json({ ok: true, paymentId: payment.id });
+    }
+
     if (body.action === "prepare_checkout") {
       if (!body.enquiryId || !uuidPattern.test(body.enquiryId)) {
         return json({ error: "A valid enquiryId is required." }, 400);
