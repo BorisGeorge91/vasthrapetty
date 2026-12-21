@@ -1,6 +1,6 @@
 export function getCashfreeConfig(requestUrl?: string) {
-  const clientId = process.env.CASHFREE_CLIENT_ID;
-  const clientSecret = process.env.CASHFREE_CLIENT_SECRET;
+  const clientId = process.env.CASHFREE_APP_ID;
+  const clientSecret = process.env.CASHFREE_SECRET_KEY;
   const environment = process.env.CASHFREE_ENVIRONMENT;
   const apiVersion = process.env.CASHFREE_API_VERSION || "2025-01-01";
 
