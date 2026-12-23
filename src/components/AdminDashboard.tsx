@@ -265,7 +265,7 @@ export default function AdminDashboard() {
     try {
       if (!name.trim() || price === "" || Number(price) <= 0) throw new Error("Enter a name and a valid M.R.P.");
       if (salePrice !== "" && (!Number.isFinite(Number(salePrice)) || Number(salePrice) <= 0 || Number(salePrice) >= Number(price))) throw new Error("Sale price must be greater than zero and lower than the M.R.P.");
-      if (catalogueType !== "hamper" && (!/^\d+$/.test(stockQuantity) || !Number.isSafeInteger(Number(stockQuantity)) || Number(stockQuantity) < 0)) throw new Error("Stock quantity must be a whole number, zero or greater.");
+      if (catalogueType !== "hamper" && stockQuantity !== "unlimited" && (!/^\d+$/.test(stockQuantity) || !Number.isSafeInteger(Number(stockQuantity)) || Number(stockQuantity) < 0)) throw new Error("Stock quantity must be a whole number, zero or greater.");
       if (catalogueType === "hamper") {
         if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
         let hamperId = editingId;
