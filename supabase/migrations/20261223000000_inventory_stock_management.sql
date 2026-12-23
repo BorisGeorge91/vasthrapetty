@@ -54,8 +54,8 @@ begin
     ) demand
     left join public.products p on p.id = demand.product_id
     group by demand.product_id, p.stock_quantity, p.is_out_of_stock
-    having p.stock_quantity is null or p.is_out_of_stock
-      or p.stock_quantity < sum(demand.required_quantity)
+    having p.id is null or p.is_out_of_stock
+      or (p.stock_quantity is not null and p.stock_quantity < sum(demand.required_quantity))
   ) then
     raise exception 'One or more items in this hamper are out of stock or have insufficient stock. Please update the hamper before payment.';
   end if;
@@ -241,15 +241,14 @@ begin
         'required_quantity', d.required_quantity,
         'available_quantity', p.stock_quantity,
         'reason', case when p.id is null then 'missing_product'
-          when p.stock_quantity is null then 'stock_not_set'
           when p.is_out_of_stock then 'marked_out_of_stock'
           else 'insufficient_quantity' end
       )), '[]'::jsonb)
       into v_shortages
       from demand d
       left join public.products p on p.id=d.product_id
-      where p.id is null or p.stock_quantity is null or p.is_out_of_stock
-        or p.stock_quantity < d.required_quantity;
+      where p.id is null or p.is_out_of_stock
+        or (p.stock_quantity is not null and p.stock_quantity < d.required_quantity);
 
       if coalesce(jsonb_array_length(v_shortages), 0) = 0 then
         with demand_rows as (
@@ -274,7 +273,7 @@ begin
             is_out_of_stock = (p.stock_quantity - d.required_quantity) <= 0,
             updated_at = now()
         from demand d
-        where p.id=d.product_id;
+        where p.id=d.product_id and p.stock_quantity is not null;
         insert into public.inventory_deductions(payment_id,enquiry_id,status,details)
         values (v_payment_id,v_enquiry_id,'deducted',jsonb_build_object('items',v_demand));
       else
