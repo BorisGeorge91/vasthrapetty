@@ -301,7 +301,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       setHamperDraft(current => {
         const existing = current.find(line => line.productId === addToHamperId);
         return existing
-          ? current.map(line => line.productId === addToHamperId ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line)
+          ? current.map(line => line.productId === addToHamperId ? { ...line, quantity: Math.min(item.stockQuantity as number, 20, line.quantity + 1) } : line)
           : [...current, { productId: addToHamperId, quantity: 1 }];
       });
       window.history.replaceState({}, "", "/#collection");
