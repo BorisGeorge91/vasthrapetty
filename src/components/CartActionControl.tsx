@@ -12,7 +12,6 @@ type Props = {
   loading?: boolean;
   disabled?: boolean;
   disabledLabel?: string;
-  maxQuantity?: number;
 };
 
 /** Shared add/quantity/confirmation control used by the PDP and every catalogue surface. */
