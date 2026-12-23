@@ -26,7 +26,7 @@ type Product = {
   heroBadgeSubtitle?: string | null;
   heroCountdownAt?: string | null;
 };
-type CuratedHamper = { id: string; name: string; description: string | null; price: number; salePrice?: number | null; currency: string; imageUrl: string | null; contents: string[] };
+type CuratedHamper = { id: string; name: string; description: string | null; price: number; salePrice?: number | null; currency: string; imageUrl: string | null; contents: string[]; isOutOfStock: boolean };
 function effectivePrice(price: number, salePrice?: number | null) {
   return salePrice != null && salePrice > 0 && salePrice < price ? salePrice : price;
 }
@@ -422,8 +422,8 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     } else {
       setCart(current => {
         const existing = current.find(line => line.productId === productId);
-        if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
-        return [...current, { productId, quantity: 1 }];
+        if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(item.stockQuantity as number, 20, line.quantity + 1) } : line);
+        return item.stockQuantity > 0 ? [...current, { productId, quantity: 1 }] : current;
       });
     }
   }
@@ -460,6 +460,8 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     });
   }
   function addToHamperDraft(productId: string) {
+    const item = [...products, ...addons].find(product => product.id === productId);
+    if (!item || item.isOutOfStock || item.stockQuantity == null) return;
     setHamperDraft(current => {
       const existing = current.find(line => line.productId === productId);
       if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
@@ -468,7 +470,9 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   }
   function updateHamperDraftQuantity(productId: string, quantity: number) {
     if (quantity < 1) { setHamperDraft(current => current.filter(line => line.productId !== productId)); return; }
-    setHamperDraft(current => current.map(line => line.productId === productId ? { ...line, quantity: Math.min(20, quantity) } : line));
+    const item = [...products, ...addons].find(product => product.id === productId);
+    const max = Math.min(20, item?.stockQuantity ?? 0);
+    setHamperDraft(current => current.map(line => line.productId === productId ? { ...line, quantity: Math.min(max, quantity) } : line));
   }
   function addHamperDraftToCart() {
     if (!hamperDraft.length) return;
