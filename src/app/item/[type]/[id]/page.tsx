@@ -14,18 +14,18 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
   let nextItemHref: string | null = null;
   let item: {
     id: string; name: string; description: string | null; price: number; salePrice: number | null;
-    currency: string; category: string; images: string[]; contents: string[];
+    currency: string; category: string; images: string[]; contents: string[]; disabled: boolean; stockQuantity: number | null;
   } | null = null;
 
   if (type === "hamper") {
     const { data, error } = await supabase.from("curated_hampers")
-      .select("id,name,description,price,sale_price,currency,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
+      .select("id,name,description,price,sale_price,currency,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name,stock_quantity,is_out_of_stock))")
       .eq("id", id).eq("status", "published").maybeSingle();
     if (error || !data) notFound();
     const row = data as unknown as {
       id:string; name:string; description:string|null; price:number; sale_price:number|null; currency:string|null;
       curated_hamper_images:{storage_path:string;display_order:number}[];
-      curated_hamper_components:{component_type:string;quantity:number;products:{name:string}|null}[];
+      curated_hamper_components:{component_type:string;quantity:number;products:{name:string;stock_quantity:number|null;is_out_of_stock:boolean}|null}[];
     };
     const { data: orderedHampers } = await supabase.from("curated_hampers").select("id").eq("status","published").order("created_at",{ascending:false});
     const hamperIds=(orderedHampers||[]).map(entry=>entry.id);
@@ -35,15 +35,15 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
       id:row.id,name:row.name,description:row.description,price:Number(row.price),
       salePrice:row.sale_price==null?null:Number(row.sale_price),currency:row.currency||"INR",category:"Ready-made hamper",
       images:[...(row.curated_hamper_images||[])].sort((a,b)=>a.display_order-b.display_order).map(image=>supabase.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl),
-      contents:(row.curated_hamper_components||[]).map(component=>(component.products?.name||"Catalogue item")+(component.quantity>1?" × "+component.quantity:"")),
+      contents:(row.curated_hamper_components||[]).map(component=>(component.products?.name||"Catalogue item")+(component.quantity>1?" × "+component.quantity:"")),\n      disabled:(row.curated_hamper_components||[]).some(component=>!component.products||component.products.is_out_of_stock||component.products.stock_quantity==null||component.products.stock_quantity<component.quantity),stockQuantity:null,
     };
   } else {
     const { data, error } = await supabase.from("products")
-      .select("id,name,description,price,sale_price,currency,catalogue_type,categories(name),product_images(storage_path,display_order)")
+      .select("id,name,description,price,sale_price,currency,catalogue_type,stock_quantity,is_out_of_stock,categories(name),product_images(storage_path,display_order)")
       .eq("id",id).eq("status","published").eq("catalogue_type",type).maybeSingle();
     if(error||!data) notFound();
     const row=data as unknown as {
-      id:string;name:string;description:string|null;price:number;sale_price:number|null;currency:string|null;catalogue_type:string;
+      id:string;name:string;description:string|null;price:number;sale_price:number|null;currency:string|null;catalogue_type:string;stock_quantity:number|null;is_out_of_stock:boolean;
       categories:{name:string}|null;product_images:{storage_path:string;display_order:number}[];
     };
     const { data: orderedItems } = await supabase.from("products").select("id").eq("status","published").eq("catalogue_type",type).order("created_at",{ascending:false});
@@ -53,7 +53,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
     item={
       id:row.id,name:row.name,description:row.description,price:Number(row.price),
       salePrice:row.sale_price==null?null:Number(row.sale_price),currency:row.currency||"INR",
-      category:type==="addon"?"Optional add-on":row.categories?.name||"The collection",contents:[],
+      category:type==="addon"?"Optional add-on":row.categories?.name||"The collection",contents:[],stockQuantity:row.stock_quantity,disabled:row.is_out_of_stock||row.stock_quantity==null||row.stock_quantity<=0,
       images:[...(row.product_images||[])].sort((a,b)=>a.display_order-b.display_order).map(image=>supabase.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl),
     };
   }
@@ -72,7 +72,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
         {item.description&&<p className="pdp-description">{item.description}</p>}
         <div className="pdp-price"><strong>₹{(discounted?item.salePrice!:item.price).toLocaleString("en-IN")}</strong>{discounted&&<div className="pdp-mrp">M.R.P.: <s>₹{item.price.toLocaleString("en-IN")}</s> <b>({percent}% off)</b></div>}</div>
         {item.contents.length>0&&<div className="pdp-contents"><h2>What's inside</h2><ul>{item.contents.map((content,index)=><li key={index}>{content}</li>)}</ul></div>}
-        <ProductDetailActions itemId={item.id} type={type as "product"|"addon"|"hamper"} name={item.name} price={item.price} salePrice={item.salePrice}/>
+        <ProductDetailActions itemId={item.id} type={type as "product"|"addon"|"hamper"} name={item.name} price={item.price} salePrice={item.salePrice} disabled={item.disabled} stockQuantity={item.stockQuantity}/>
         <div className="pdp-navigation"><Link className="pdp-back-button" href={`/?catalogue=${type === "hamper" ? "curated" : "custom"}#collection`}>← Back to listing</Link>{nextItemHref ? <Link className="pdp-next-button" href={nextItemHref}>Next item <span>→</span></Link> : <span className="pdp-next-end">You’re viewing the last item</span>}</div>
         <p className="pdp-note">{type==="hamper"?"A ready-made hamper, thoughtfully assembled and ready to gift.":"Add this item to your hamper and personalise it for your recipient."}</p>
       </section>
