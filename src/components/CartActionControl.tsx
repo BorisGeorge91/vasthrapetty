@@ -10,12 +10,15 @@ type Props = {
   onRemoveOne: () => void;
   maxQuantity?: number;
   loading?: boolean;
+  disabled?: boolean;
+  disabledLabel?: string;
+  maxQuantity?: number;
 };
 
 /** Shared add/quantity/confirmation control used by the PDP and every catalogue surface. */
 export default function CartActionControl({
   name, price, quantity, addLabel, statusLabel, onAdd, onRemoveOne,
-  maxQuantity = 20, loading = false,
+  maxQuantity = 20, loading = false, disabled = false, disabledLabel = "Out of stock",
 }: Props) {
   const safeQuantity = Math.max(0, Math.min(maxQuantity, quantity));
   const formattedPrice = Number(price || 0).toLocaleString("en-IN");
@@ -33,7 +36,7 @@ export default function CartActionControl({
           <div className="pdp-quantity-control" aria-label={name + " quantity"}>
             <button type="button" onClick={onRemoveOne} aria-label={"Decrease " + name + " quantity"}>−</button>
             <span>{safeQuantity}</span>
-            <button type="button" onClick={onAdd} aria-label={"Increase " + name + " quantity"} disabled={safeQuantity >= maxQuantity}>＋</button>
+            <button type="button" onClick={onAdd} aria-label={"Increase " + name + " quantity"} disabled={disabled || safeQuantity >= maxQuantity}>＋</button>
           </div>
           <div className="pdp-quantity-summary" role="status" aria-live="polite">
             <span>{statusLabel}</span>
