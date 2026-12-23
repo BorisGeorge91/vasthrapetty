@@ -35,7 +35,8 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
       id:row.id,name:row.name,description:row.description,price:Number(row.price),
       salePrice:row.sale_price==null?null:Number(row.sale_price),currency:row.currency||"INR",category:"Ready-made hamper",
       images:[...(row.curated_hamper_images||[])].sort((a,b)=>a.display_order-b.display_order).map(image=>supabase.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl),
-      contents:(row.curated_hamper_components||[]).map(component=>(component.products?.name||"Catalogue item")+(component.quantity>1?" × "+component.quantity:"")),\n      disabled:(row.curated_hamper_components||[]).some(component=>!component.products||component.products.is_out_of_stock||component.products.stock_quantity==null||component.products.stock_quantity<component.quantity),stockQuantity:null,
+      contents:(row.curated_hamper_components||[]).map(component=>(component.products?.name||"Catalogue item")+(component.quantity>1?" × "+component.quantity:"")),
+      disabled:(row.curated_hamper_components||[]).some(component=>!component.products||component.products.is_out_of_stock||component.products.stock_quantity==null||component.products.stock_quantity<component.quantity),stockQuantity:null,
     };
   } else {
     const { data, error } = await supabase.from("products")
