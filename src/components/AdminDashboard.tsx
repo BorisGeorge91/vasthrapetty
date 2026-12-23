@@ -250,7 +250,7 @@ export default function AdminDashboard() {
   function editProduct(product: Product) {
     setEditingId(product.id); setName(product.name); setDescription(product.description || "");
     setPrice(String(product.price)); setSalePrice(product.sale_price == null ? "" : String(product.sale_price)); setCategoryId(product.category_id || "");
-    setStatus(product.status === "published" ? "published" : "draft"); setCatalogueType(product.catalogue_type || "product"); setStockQuantity(String(product.stock_quantity ?? 0)); setImages([]);
+    setStatus(product.status === "published" ? "published" : "draft"); setCatalogueType(product.catalogue_type || "product"); setStockQuantity(product.stock_quantity == null ? "unlimited" : String(product.stock_quantity)); setImages([]);
     setTab("add"); setMessage("");
   }
   function editCuratedHamper(hamper: CuratedHamperAdmin) {
@@ -309,7 +309,7 @@ export default function AdminDashboard() {
         clearEditor(); setTab("products"); return;
       }
       if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
-      const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), sale_price: salePrice === "" ? null : Number(salePrice), currency: "INR", category_id: categoryId || null, status, catalogue_type: catalogueType, stock_quantity: Number(stockQuantity), is_out_of_stock: Number(stockQuantity) === 0 };
+      const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), sale_price: salePrice === "" ? null : Number(salePrice), currency: "INR", category_id: categoryId || null, status, catalogue_type: catalogueType, stock_quantity: stockQuantity === "unlimited" ? null : Number(stockQuantity), is_out_of_stock: stockQuantity !== "unlimited" && Number(stockQuantity) === 0 };
       let productId = editingId;
       if (productId) {
         const { error } = await db.from("products").update(payload).eq("id", productId);
@@ -596,7 +596,7 @@ export default function AdminDashboard() {
         <label className="admin-form-field"><span>M.R.P. (INR) *</span><input required type="number" min="1" step="1" value={price} onChange={e => setPrice(e.target.value)} placeholder="2199"/></label>
         <label className="admin-form-field"><span>Sale price (INR) · optional</span><input type="number" min="1" step="1" value={salePrice} onChange={e => setSalePrice(e.target.value)} placeholder="1504"/><small>Leave blank to sell at M.R.P. The discount percentage is calculated automatically.</small>{salePrice !== "" && Number(price) > Number(salePrice) && Number(salePrice) > 0 && <small className="admin-sale-preview">{Math.round((1-Number(salePrice)/Number(price))*100)}% off · Customer pays {money(Number(salePrice))}</small>}</label>
         <label className="admin-form-field"><span>Category</span><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose a category</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        {catalogueType !== "hamper" && <label className="admin-form-field"><span>Stock quantity *</span><input type="number" min="0" step="1" required value={stockQuantity} onChange={e => setStockQuantity(e.target.value)}/><small>Available units. Set to 0 to mark this product or add-on out of stock. Curated hampers use their component stock.</small></label>}
+        {catalogueType !== "hamper" && <><label className="admin-form-field"><span>Stock availability</span><select value={stockQuantity === "unlimited" ? "unlimited" : "limited"} onChange={e => setStockQuantity(e.target.value === "unlimited" ? "unlimited" : "0")}><option value="limited">Limited quantity</option><option value="unlimited">Unlimited quantity</option></select><small>Choose whether this product or add-on is tracked by stock quantity.</small></label>{stockQuantity !== "unlimited" && <label className="admin-form-field"><span>Stock quantity *</span><input type="number" min="0" step="1" required value={stockQuantity} onChange={e => setStockQuantity(e.target.value)}/><small>Available units. Set to 0 to mark this item out of stock.</small></label>}</> }
         <label className="admin-form-field"><span>Visibility</span><select value={status} onChange={e => setStatus(e.target.value as "draft" | "published")}><option value="draft">Draft · Hidden from website</option><option value="published">Published · Visible on website</option></select></label>
         <label className="admin-form-field wide"><span>Description</span><textarea rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder="A concise description of the hamper and its details."/></label>
         <label className="admin-form-field wide"><span>Product images · JPG, PNG or WebP · Up to 5 MB each</span><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setImages(Array.from(e.target.files || []))}/><small>{images.length ? images.map(f => f.name).join(", ") : "Select one or more images to upload to Supabase Storage."}</small></label>
