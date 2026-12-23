@@ -435,7 +435,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       setCart(current => [...current, { productId, quantity: 1, hamperId: crypto.randomUUID() }]);
     } else {
       const item = [...products, ...addons].find(product => product.id === productId);
-      if (!item || item.isOutOfStock || (item.stockQuantity !== null && item.stockQuantity <= 0)) return;
+      if (!item || item.isOutOfStock || (item.stockQuantity != null && item.stockQuantity <= 0)) return;
       setCart(current => {
         const existing = current.find(line => line.productId === productId);
         if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(item.stockQuantity ?? 20, 20, line.quantity + 1) } : line);
@@ -455,7 +455,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   }
   function changeCartHamperQuantity(productId: string, delta: number) {
     const stockItem = [...products, ...addons].find(product => product.id === productId);
-    if (delta > 0 && (!stockItem || stockItem.isOutOfStock || (stockItem.stockQuantity !== null && stockItem.stockQuantity <= 0))) return;
+    if (delta > 0 && (!stockItem || stockItem.isOutOfStock || (stockItem.stockQuantity != null && stockItem.stockQuantity <= 0))) return;
     let hamperId = localStorage.getItem("vasthrapetty-pdp-hamper-id");
     if (!hamperId) {
       hamperId = crypto.randomUUID();
@@ -479,7 +479,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   }
   function addToHamperDraft(productId: string) {
     const item = [...products, ...addons].find(product => product.id === productId);
-    if (!item || item.isOutOfStock || (item.stockQuantity !== null && item.stockQuantity <= 0)) return;
+    if (!item || item.isOutOfStock || (item.stockQuantity != null && item.stockQuantity <= 0)) return;
     setHamperDraft(current => {
       const existing = current.find(line => line.productId === productId);
       if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(item.stockQuantity as number, 20, line.quantity + 1) } : line);
