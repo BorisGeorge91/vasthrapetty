@@ -36,7 +36,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
       salePrice:row.sale_price==null?null:Number(row.sale_price),currency:row.currency||"INR",category:"Ready-made hamper",
       images:[...(row.curated_hamper_images||[])].sort((a,b)=>a.display_order-b.display_order).map(image=>supabase.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl),
       contents:(row.curated_hamper_components||[]).map(component=>(component.products?.name||"Catalogue item")+(component.quantity>1?" × "+component.quantity:"")),
-      disabled:(row.curated_hamper_components||[]).some(component=>!component.products||component.products.is_out_of_stock||component.products.stock_quantity==null||component.products.stock_quantity<component.quantity),stockQuantity:null,
+      disabled:(row.curated_hamper_components||[]).some(component=>!component.products||component.products.is_out_of_stock||(component.products.stock_quantity!==null&&component.products.stock_quantity<component.quantity)),stockQuantity:null,
     };
   } else {
     const { data, error } = await supabase.from("products")
@@ -54,7 +54,7 @@ export default async function CatalogueItemPage({ params }: RouteProps) {
     item={
       id:row.id,name:row.name,description:row.description,price:Number(row.price),
       salePrice:row.sale_price==null?null:Number(row.sale_price),currency:row.currency||"INR",
-      category:type==="addon"?"Optional add-on":row.categories?.name||"The collection",contents:[],stockQuantity:row.stock_quantity,disabled:row.is_out_of_stock||row.stock_quantity==null||row.stock_quantity<=0,
+      category:type==="addon"?"Optional add-on":row.categories?.name||"The collection",contents:[],stockQuantity:row.stock_quantity,disabled:row.is_out_of_stock||(row.stock_quantity!==null&&row.stock_quantity<=0),
       images:[...(row.product_images||[])].sort((a,b)=>a.display_order-b.display_order).map(image=>supabase.storage.from("product-images").getPublicUrl(image.storage_path).data.publicUrl),
     };
   }
