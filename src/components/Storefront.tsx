@@ -450,7 +450,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       if (delta > 0) {
         if (quantity >= 20) return current;
         const index = current.findIndex(line => line.productId === productId && line.hamperId === hamperId);
-        if (index >= 0) return current.map((line, lineIndex) => lineIndex === index ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
+        if (index >= 0) return current.map((line, lineIndex) => lineIndex === index ? { ...line, quantity: Math.min(item.stockQuantity as number, 20, line.quantity + 1) } : line);
         return [...current, { productId, quantity: 1, hamperId: hamperId! }];
       }
       const index = current.findLastIndex(line => line.productId === productId && line.hamperId === hamperId);
