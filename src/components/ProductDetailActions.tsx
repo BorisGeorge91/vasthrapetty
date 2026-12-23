@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import CartActionControl from "@/components/CartActionControl";
 
 type CartLine = { productId:string; quantity:number; hamperId?:string };
-type Props = { itemId:string; type:"product"|"addon"|"hamper"; name:string; price:number; salePrice:number|null };
+type Props = { itemId:string; type:"product"|"addon"|"hamper"; name:string; price:number; salePrice:number|null; disabled?:boolean; stockQuantity?:number|null };
 const CART_KEY="vasthrapetty-cart";
 const PDP_HAMPER_KEY="vasthrapetty-pdp-hamper-id";
 const CART_EVENT="vasthrapetty-cart-updated";
 
-export default function ProductDetailActions({itemId,type,name,price,salePrice}:Props) {
+export default function ProductDetailActions({itemId,type,name,price,salePrice,disabled=false,stockQuantity}:Props) {
   const [cart,setCart]=useState<CartLine[]>([]);
   const [ready,setReady]=useState(false);
   const productId=type==="hamper"?"curated-hamper:"+itemId:itemId;
@@ -65,7 +65,7 @@ export default function ProductDetailActions({itemId,type,name,price,salePrice}:
     price={effectivePrice}
     quantity={quantity}
     addLabel={type==="hamper"?"Add to cart":"Add to hamper"}
-    statusLabel={type==="hamper"?"In your shopping bag":"In your hamper"}
+    statusLabel={type==="hamper"?"In your shopping bag":"In your hamper"} disabled={disabled} maxQuantity={stockQuantity ?? 0}
     onAdd={()=>changeQuantity(1)}
     onRemoveOne={()=>changeQuantity(-1)}
     loading={!ready}
