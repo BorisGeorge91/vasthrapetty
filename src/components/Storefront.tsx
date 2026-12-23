@@ -299,11 +299,11 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     const addToCartId = params.get("addToCart");
     if (addToHamperId) {
       const stockItem = [...products, ...addons].find(product => product.id === addToHamperId);
-      if (stockItem && !stockItem.isOutOfStock && stockItem.stockQuantity != null && stockItem.stockQuantity > 0) {
+      if (stockItem && !stockItem.isOutOfStock && (stockItem.stockQuantity == null || stockItem.stockQuantity > 0)) {
         setHamperDraft(current => {
           const existing = current.find(line => line.productId === addToHamperId);
           return existing
-            ? current.map(line => line.productId === addToHamperId ? { ...line, quantity: Math.min(stockItem.stockQuantity as number, 20, line.quantity + 1) } : line)
+            ? current.map(line => line.productId === addToHamperId ? { ...line, quantity: Math.min(stockItem.stockQuantity ?? 20, 20, line.quantity + 1) } : line)
             : [...current, { productId: addToHamperId, quantity: 1 }];
         });
       }
@@ -315,11 +315,11 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
         if (hamper && !hamper.isOutOfStock) setCart(current => [...current, { productId: addToCartId, quantity: 1, hamperId: crypto.randomUUID() }]);
       } else {
         const stockItem = [...products, ...addons].find(product => product.id === addToCartId);
-        if (stockItem && !stockItem.isOutOfStock && stockItem.stockQuantity != null && stockItem.stockQuantity > 0) {
+        if (stockItem && !stockItem.isOutOfStock && (stockItem.stockQuantity == null || stockItem.stockQuantity > 0)) {
           setCart(current => {
             const existing = current.find(line => line.productId === addToCartId);
             return existing
-              ? current.map(line => line.productId === addToCartId ? { ...line, quantity: Math.min(stockItem.stockQuantity as number, 20, line.quantity + 1) } : line)
+              ? current.map(line => line.productId === addToCartId ? { ...line, quantity: Math.min(stockItem.stockQuantity ?? 20, 20, line.quantity + 1) } : line)
               : [...current, { productId: addToCartId, quantity: 1 }];
           });
         }
@@ -435,10 +435,10 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       setCart(current => [...current, { productId, quantity: 1, hamperId: crypto.randomUUID() }]);
     } else {
       const item = [...products, ...addons].find(product => product.id === productId);
-      if (!item || item.isOutOfStock || item.stockQuantity == null || item.stockQuantity <= 0) return;
+      if (!item || item.isOutOfStock || (item.stockQuantity !== null && item.stockQuantity <= 0)) return;
       setCart(current => {
         const existing = current.find(line => line.productId === productId);
-        if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(item.stockQuantity as number, 20, line.quantity + 1) } : line);
+        if (existing) return current.map(line => line.productId === productId ? { ...line, quantity: Math.min(item.stockQuantity ?? 20, 20, line.quantity + 1) } : line);
         return [...current, { productId, quantity: 1 }];
       });
     }
@@ -489,7 +489,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   function updateHamperDraftQuantity(productId: string, quantity: number) {
     if (quantity < 1) { setHamperDraft(current => current.filter(line => line.productId !== productId)); return; }
     const item = [...products, ...addons].find(product => product.id === productId);
-    const max = Math.min(20, item?.stockQuantity ?? 0);
+    const max = Math.min(20, item?.stockQuantity ?? 20);
     setHamperDraft(current => current.map(line => line.productId === productId ? { ...line, quantity: Math.min(max, quantity) } : line));
   }
   function addHamperDraftToCart() {
@@ -581,7 +581,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
           const isHamper = Boolean(product.isCuratedHamper || product.id.startsWith("curated-hamper:"));
           return <StoreProductCard key={product.id} name={product.name}
             href={isHamper ? `/item/hamper/${product.id.replace("curated-hamper:","")}` : `/item/${product.catalogueType || "product"}/${product.id}`}
-            imageUrl={product.imageUrl} price={Number(product.price)} salePrice={product.salePrice} disabled={product.isOutOfStock || false} maxQuantity={product.stockQuantity ?? 0}
+            imageUrl={product.imageUrl} price={Number(product.price)} salePrice={product.salePrice} disabled={product.isOutOfStock || false} maxQuantity={product.stockQuantity ?? 20}
             eyebrow={product.categoryName || "Featured selection"}
             badge={(product.heroBadgeLabel || product.heroBadgeSubtitle || product.heroCountdownAt) ? <span className="hero-product-sticker">{product.heroBadgeLabel ? <strong>{product.heroBadgeLabel}</strong> : null}{product.heroBadgeSubtitle ? <small>{product.heroBadgeSubtitle}</small> : null}{product.heroCountdownAt ? <HeroCountdown target={product.heroCountdownAt}/> : null}</span> : null}
             quantity={cart.filter(line=>line.productId===product.id&&(isHamper||line.hamperId===activeHamperId)).reduce((sum,line)=>sum+line.quantity,0)}
@@ -621,7 +621,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
             <div className="eyebrow">The finishing touches</div><h3>Add-ons</h3><p className="catalogue-intro">Discover the little extras that make a gift more personal. You can choose add-ons for each recipient when you personalise your hamper.</p>
             <div className="product-grid custom-addon-grid">{addons.map(item=><article className="product-card" key={item.id}>
               <div className="product-image"><Link href={`/item/addon/${item.id}`} aria-label={`View ${item.name}`}>{item.imageUrl?<Image src={item.imageUrl} alt={item.name} width={700} height={700} unoptimized/>:<div className="product-placeholder">{item.name}</div>}</Link></div>
-              <div className="product-info"><h3>{item.name}</h3><PriceDisplay price={Number(item.price)} salePrice={item.salePrice}/><CartActionControl name={item.name} price={effectivePrice(Number(item.price),item.salePrice)} quantity={hamperDraft.find(line=>line.productId===item.id)?.quantity||0} addLabel="Add to hamper" statusLabel="In your hamper" disabled={item.isOutOfStock || false} maxQuantity={item.stockQuantity ?? 0} onAdd={()=>addToHamperDraft(item.id)} onRemoveOne={()=>updateHamperDraftQuantity(item.id,(hamperDraft.find(line=>line.productId===item.id)?.quantity||0)-1)}/></div>
+              <div className="product-info"><h3>{item.name}</h3><PriceDisplay price={Number(item.price)} salePrice={item.salePrice}/><CartActionControl name={item.name} price={effectivePrice(Number(item.price),item.salePrice)} quantity={hamperDraft.find(line=>line.productId===item.id)?.quantity||0} addLabel="Add to hamper" statusLabel="In your hamper" disabled={item.isOutOfStock || false} maxQuantity={item.stockQuantity ?? 20} onAdd={()=>addToHamperDraft(item.id)} onRemoveOne={()=>updateHamperDraftQuantity(item.id,(hamperDraft.find(line=>line.productId===item.id)?.quantity||0)-1)}/></div>
             </article>)}</div>
           </div>}
                     </div><aside className="hamper-builder-summary">
