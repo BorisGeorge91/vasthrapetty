@@ -339,7 +339,12 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     if (step !== 0) return;
     setGiftPackages(current => {
       const existing = new Map(current.map(pkg => [pkg.sourceHamperId, pkg]));
-      return hamperPackageSeeds.map(seed => existing.get(seed.sourceHamperId) || seed);
+      return hamperPackageSeeds.map(seed => {
+        const saved = existing.get(seed.sourceHamperId);
+        if (!saved) return seed;
+        // Keep recipient edits, but always refresh cart-backed quantities.
+        return { ...saved, items: seed.items, addons: seed.addons };
+      });
     });
     setRecipients(current => current.length ? current : [{
       id: crypto.randomUUID(), name: "", occasion: form.occasion, deliveryDate: form.deliveryDate,
