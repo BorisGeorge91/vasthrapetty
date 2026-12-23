@@ -54,7 +54,7 @@ begin
     ) demand
     left join public.products p on p.id = demand.product_id
     group by demand.product_id, p.stock_quantity, p.is_out_of_stock
-    having p.id is null or p.stock_quantity is null or p.is_out_of_stock
+    having p.stock_quantity is null or p.is_out_of_stock
       or p.stock_quantity < sum(demand.required_quantity)
   ) then
     raise exception 'One or more items in this hamper are out of stock or have insufficient stock. Please update the hamper before payment.';
@@ -155,6 +155,8 @@ begin
   if v_current_status = 'succeeded' then
     p_status := 'succeeded';
   end if;
+
+  perform id from public.enquiries where id = v_enquiry_id for update;
 
   update public.payments
   set status = p_status,
