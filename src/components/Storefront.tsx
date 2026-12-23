@@ -298,20 +298,32 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     const addToHamperId = params.get("addToHamper");
     const addToCartId = params.get("addToCart");
     if (addToHamperId) {
-      setHamperDraft(current => {
-        const existing = current.find(line => line.productId === addToHamperId);
-        return existing
-          ? current.map(line => line.productId === addToHamperId ? { ...line, quantity: Math.min(item.stockQuantity as number, 20, line.quantity + 1) } : line)
-          : [...current, { productId: addToHamperId, quantity: 1 }];
-      });
+      const stockItem = [...products, ...addons].find(product => product.id === addToHamperId);
+      if (stockItem && !stockItem.isOutOfStock && stockItem.stockQuantity != null && stockItem.stockQuantity > 0) {
+        setHamperDraft(current => {
+          const existing = current.find(line => line.productId === addToHamperId);
+          return existing
+            ? current.map(line => line.productId === addToHamperId ? { ...line, quantity: Math.min(stockItem.stockQuantity as number, 20, line.quantity + 1) } : line)
+            : [...current, { productId: addToHamperId, quantity: 1 }];
+        });
+      }
       window.history.replaceState({}, "", "/#collection");
       document.getElementById("collection")?.scrollIntoView({behavior:"smooth"});
     } else if (addToCartId) {
-      setCart(current => {
-        if (addToCartId.startsWith("curated-hamper:")) return [...current, { productId: addToCartId, quantity: 1, hamperId: crypto.randomUUID() }];
-        const existing = current.find(line => line.productId === addToCartId);
-        return existing ? current.map(line => line.productId === addToCartId ? { ...line, quantity: Math.min(20,line.quantity+1) } : line) : [...current,{productId:addToCartId,quantity:1}];
-      });
+      if (addToCartId.startsWith("curated-hamper:")) {
+        const hamper = curatedHampers.find(item => "curated-hamper:" + item.id === addToCartId);
+        if (hamper && !hamper.isOutOfStock) setCart(current => [...current, { productId: addToCartId, quantity: 1, hamperId: crypto.randomUUID() }]);
+      } else {
+        const stockItem = [...products, ...addons].find(product => product.id === addToCartId);
+        if (stockItem && !stockItem.isOutOfStock && stockItem.stockQuantity != null && stockItem.stockQuantity > 0) {
+          setCart(current => {
+            const existing = current.find(line => line.productId === addToCartId);
+            return existing
+              ? current.map(line => line.productId === addToCartId ? { ...line, quantity: Math.min(stockItem.stockQuantity as number, 20, line.quantity + 1) } : line)
+              : [...current, { productId: addToCartId, quantity: 1 }];
+          });
+        }
+      }
       window.history.replaceState({}, "", "/");
     }
   }, [cartReady]);
