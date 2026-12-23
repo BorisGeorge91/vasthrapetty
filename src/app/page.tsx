@@ -134,7 +134,7 @@ export default async function HomePage() {
             price: Number(product.price),
             salePrice: product.sale_price == null ? null : Number(product.sale_price),
             stockQuantity: product.stock_quantity,
-            isOutOfStock: product.is_out_of_stock || product.stock_quantity == null || product.stock_quantity <= 0,
+            isOutOfStock: product.is_out_of_stock || (product.stock_quantity !== null && product.stock_quantity <= 0),
             currency: product.currency || "INR",
             categoryName: product.categories?.name || null,
             imageUrl,
