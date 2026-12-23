@@ -32,10 +32,11 @@ export default function ProductDetailActions({itemId,type,name,price,salePrice,d
     window.dispatchEvent(new CustomEvent(CART_EVENT,{detail:next}));
   }
   function changeQuantity(delta:number){
+    if(delta>0 && (disabled || (type!=="hamper" && (stockQuantity==null || quantity>=stockQuantity)))) return;
     if(type==="hamper"){
       const next=[...cart];
       if(delta>0){
-        if(quantity>=20)return;
+        if(quantity>=Math.min(20, stockQuantity ?? 20))return;
         next.push({productId,quantity:1,hamperId:crypto.randomUUID()});
       } else {
         let index=-1;
@@ -50,8 +51,8 @@ export default function ProductDetailActions({itemId,type,name,price,salePrice,d
     if(!hamperId){hamperId=crypto.randomUUID();localStorage.setItem(PDP_HAMPER_KEY,hamperId);}
     const index=next.findIndex(line=>line.productId===productId&&line.hamperId===hamperId);
     if(delta>0){
-      if(quantity>=20)return;
-      if(index>=0)next[index]={...next[index],quantity:Math.min(20,next[index].quantity+1)};
+      if(quantity>=Math.min(20, stockQuantity ?? 0))return;
+      if(index>=0)next[index]={...next[index],quantity:Math.min(20,stockQuantity ?? 0,next[index].quantity+1)};
       else next.push({productId,quantity:1,hamperId});
     } else if(index>=0){
       if(next[index].quantity<=1)next.splice(index,1);
