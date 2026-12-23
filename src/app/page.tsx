@@ -8,6 +8,8 @@ type ProductRow = {
   description: string | null;
   price: number;
   sale_price: number | null;
+  stock_quantity: number | null;
+  is_out_of_stock: boolean;
   currency: string;
   categories: { name: string } | null;
   catalogue_type: "product" | "addon";
@@ -35,7 +37,7 @@ type CuratedHamperRow = {
   curated_hamper_components: {
     component_type: "product" | "addon";
     quantity: number;
-    products: { name: string } | null;
+    products: { name: string; stock_quantity: number | null; is_out_of_stock: boolean } | null;
   }[];
 };
 
@@ -46,6 +48,8 @@ export default async function HomePage() {
     description: string | null;
     price: number;
     salePrice: number | null;
+    stockQuantity: number | null;
+    isOutOfStock: boolean;
     currency: string;
     categoryName: string | null;
     imageUrl: string | null;
@@ -67,6 +71,7 @@ export default async function HomePage() {
     currency: string;
     imageUrl: string | null;
     contents: string[];
+    isOutOfStock: boolean;
     salePrice: number | null;
     isHero: boolean;
     heroSortOrder: number;
@@ -83,12 +88,12 @@ export default async function HomePage() {
       const [productsResult, hampersResult, testimonialsResult] = await Promise.all([
         supabase
           .from("products")
-          .select("id,name,description,price,sale_price,currency,catalogue_type,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,categories(name),product_images(storage_path,display_order)")
+          .select("id,name,description,price,sale_price,stock_quantity,is_out_of_stock,currency,catalogue_type,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,categories(name),product_images(storage_path,display_order)")
           .eq("status", "published")
           .order("created_at", { ascending: false }),
         supabase
           .from("curated_hampers")
-          .select("id,name,description,price,sale_price,currency,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name))")
+          .select("id,name,description,price,sale_price,currency,is_hero,hero_sort_order,hero_badge_label,hero_badge_subtitle,hero_countdown_at,curated_hamper_images(storage_path,display_order),curated_hamper_components(component_type,quantity,products(name,stock_quantity,is_out_of_stock))")
           .eq("status", "published")
           .order("created_at", { ascending: false }),
         supabase
@@ -128,6 +133,8 @@ export default async function HomePage() {
             description: product.description,
             price: Number(product.price),
             salePrice: product.sale_price == null ? null : Number(product.sale_price),
+            stockQuantity: product.stock_quantity,
+            isOutOfStock: product.is_out_of_stock || product.stock_quantity == null || product.stock_quantity <= 0,
             currency: product.currency || "INR",
             categoryName: product.categories?.name || null,
             imageUrl,
@@ -164,6 +171,7 @@ export default async function HomePage() {
             currency: hamper.currency || "INR",
             imageUrl,
             contents,
+            isOutOfStock: (hamper.curated_hamper_components || []).some(component => !component.products || component.products.is_out_of_stock || component.products.stock_quantity == null || component.products.stock_quantity < component.quantity),
             isHero: hamper.is_hero,
             heroSortOrder: hamper.hero_sort_order || 0,
             heroBadgeLabel: hamper.hero_badge_label,
