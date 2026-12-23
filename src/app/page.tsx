@@ -199,7 +199,7 @@ export default async function HomePage() {
         categoryName: "Curated hamper",
         imageUrl: item.imageUrl,
         catalogueType: "product" as const,
-        stockQuantity: null,
+        stockQuantity: 20,
         isOutOfStock: item.isOutOfStock,
         isHero: true,
         heroSortOrder: item.heroSortOrder,
