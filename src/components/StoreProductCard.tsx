@@ -18,6 +18,8 @@ type Props = {
   statusLabel: string;
   onAdd: () => void;
   onRemoveOne: () => void;
+  disabled?: boolean;
+  maxQuantity?: number;
   className?: string;
 };
 
@@ -37,7 +39,7 @@ function Price({ price, salePrice }: { price: number; salePrice?: number | null 
 /** Single visual and interaction contract for hero, catalogue, add-on and curated hamper cards. */
 export default function StoreProductCard({
   name, href, imageUrl, price, salePrice, eyebrow, badge, quantity,
-  addLabel, statusLabel, onAdd, onRemoveOne, className = "",
+  addLabel, statusLabel, onAdd, onRemoveOne, disabled = false, maxQuantity = 20, className = "",
 }: Props) {
   return <article className={`hero-product-card store-product-card ${className}`.trim()}>
     <Link href={href} className="hero-product-image" aria-label={`View ${name}`}>
@@ -49,7 +51,7 @@ export default function StoreProductCard({
       <h2>{name}</h2>
       <Price price={price} salePrice={salePrice}/>
       <CartActionControl name={name} price={effectivePrice(price, salePrice)} quantity={quantity}
-        addLabel={addLabel} statusLabel={statusLabel} onAdd={onAdd} onRemoveOne={onRemoveOne}/>
+        addLabel={addLabel} statusLabel={statusLabel} onAdd={onAdd} onRemoveOne={onRemoveOne} disabled={disabled} maxQuantity={maxQuantity}/>
     </div>
   </article>;
 }
