@@ -19,7 +19,7 @@ export default function CartActionControl({
   name, price, quantity, addLabel, statusLabel, onAdd, onRemoveOne,
   maxQuantity = 20, loading = false, disabled = false, disabledLabel = "Out of stock",
 }: Props) {
-  const safeQuantity = Math.max(0, Math.min(maxQuantity, quantity));
+  const safeQuantity = Math.max(0, quantity);
   const formattedPrice = Number(price || 0).toLocaleString("en-IN");
 
   return (
