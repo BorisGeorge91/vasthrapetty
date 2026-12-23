@@ -65,6 +65,33 @@ export async function POST(request: Request) {
     brief: [parsed.data.brief, parsed.data.deliveryInstructions ? "Delivery instructions: " + parsed.data.deliveryInstructions : ""]
       .filter(Boolean).join("\n\n").slice(0, 3000),
   };
+  // Ensure every custom-cart line is represented in the saved hamper packages
+  // with the same total quantity before persisting the enquiry.
+  const cartQuantities = new Map<string, number>();
+  for (const line of payload.cartItems) {
+    cartQuantities.set(line.productId, (cartQuantities.get(line.productId) || 0) + line.quantity);
+  }
+  const packageQuantities = new Map<string, number>();
+  for (const pkg of payload.giftPackages) {
+    if (pkg.hamperType !== "custom") continue;
+    for (const line of pkg.items) {
+      packageQuantities.set(line.productId, (packageQuantities.get(line.productId) || 0) + line.quantity);
+    }
+    for (const line of pkg.addons) {
+      if (!line.addonId) continue;
+      packageQuantities.set(line.addonId, (packageQuantities.get(line.addonId) || 0) + line.quantity);
+    }
+  }
+  const productIds = new Set([...cartQuantities.keys(), ...packageQuantities.keys()]);
+  for (const productId of productIds) {
+    if ((cartQuantities.get(productId) || 0) !== (packageQuantities.get(productId) || 0)) {
+      return NextResponse.json(
+        { error: "Your hamper quantities changed before checkout. Please review your cart and try again." },
+        { status: 409 },
+      );
+    }
+  }
+
   if (payload.deliveryDate && !/^\d{4}-\d{2}-\d{2}$/.test(payload.deliveryDate)) {
     return NextResponse.json({ error: "Please enter a valid delivery date." }, { status: 400 });
   }
