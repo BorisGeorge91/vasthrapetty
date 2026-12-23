@@ -65,7 +65,7 @@ export default function ProductDetailActions({itemId,type,name,price,salePrice,d
     price={effectivePrice}
     quantity={quantity}
     addLabel={type==="hamper"?"Add to cart":"Add to hamper"}
-    statusLabel={type==="hamper"?"In your shopping bag":"In your hamper"} disabled={disabled} maxQuantity={stockQuantity ?? 0}
+    statusLabel={type==="hamper"?"In your shopping bag":"In your hamper"} disabled={disabled} maxQuantity={type === "hamper" ? 20 : stockQuantity ?? 0}
     onAdd={()=>changeQuantity(1)}
     onRemoveOne={()=>changeQuantity(-1)}
     loading={!ready}
