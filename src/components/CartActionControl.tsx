@@ -26,6 +26,8 @@ export default function CartActionControl({
     <div className="pdp-shopping-actions cart-action-control">
       {loading ? (
         <button type="button" className="button pdp-add-button" disabled>Loading bag…</button>
+      ) : disabled && safeQuantity === 0 ? (
+        <button type="button" className="button pdp-add-button" disabled>{disabledLabel}</button>
       ) : safeQuantity === 0 ? (
         <button type="button" className="button pdp-add-button" onClick={onAdd}>
           {addLabel} <span>＋</span>
