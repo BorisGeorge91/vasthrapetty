@@ -84,6 +84,11 @@ const blank: EnquiryData = {
   name:"", phone:"", email:"", brief:"",
 };
 const steps = ["Choose your hampers","Your details","Review & submit"];
+function isValidIndianMobile(value: string) {
+  const digits = value.replace(/\D/g, "");
+  const phone = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  return /^\d{10}$/.test(phone);
+}
 function AddressAutocompleteInput({ value, postcode, onChange, onSelect, placeholder }: {
   value: string; postcode: string;
   onChange: (value: string) => void;
@@ -543,11 +548,20 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       if (giftPackages.some(pkg => !recipients.some(recipient => recipient.assignedHamperIds.includes(pkg.id)))) { setError("Please assign every hamper to a recipient before continuing."); return; }
       if (recipients.some(recipient => !recipient.name.trim())) { setError("Please enter a name for every recipient."); return; }
     }
+    if (step === 1 && !isValidIndianMobile(form.phone)) {
+      setError("Please enter a valid 10-digit Indian mobile number (with or without the +91 country code) before continuing.");
+      return;
+    }
     setStep(current => Math.min(2, current + 1));
   }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step !== 2) return;
+    if (!isValidIndianMobile(form.phone)) {
+      setStep(1);
+      setError("Please enter a valid 10-digit Indian mobile number (with or without the +91 country code) before continuing to payment.");
+      return;
+    }
     setError(""); setSubmitting(true);
     try {
       const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, cartItems: cartProducts.filter(line => !line.product.isCuratedHamper && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(line.productId)).map(line => ({ productId: line.productId, quantity: line.quantity })), giftPackages: recipients.flatMap(recipient => recipient.assignedHamperIds.map(hamperId => { const pkg = giftPackages.find(item => item.id === hamperId)!; return { ...pkg, recipientName: recipient.name, occasion: recipient.occasion, deliveryDate: useSharedDeliveryAddress ? sharedDelivery.deliveryDate : recipient.deliveryDate, deliveryAddress: useSharedDeliveryAddress ? sharedDelivery.address : recipient.deliveryAddress, deliveryPostcode: useSharedDeliveryAddress ? sharedDelivery.postcode : recipient.deliveryPostcode, deliveryLat: useSharedDeliveryAddress ? sharedDelivery.lat : recipient.deliveryLat, deliveryLon: useSharedDeliveryAddress ? sharedDelivery.lon : recipient.deliveryLon, deliveryInstructions: useSharedDeliveryAddress ? sharedDelivery.instructions : recipient.deliveryInstructions, recipientMessage: recipient.recipientMessage, items: pkg.hamperType === "curated" ? [] : pkg.items.filter(item => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(item.productId)), addons: pkg.addons.filter(addon => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(addon.productId)).map(addon => ({ addonId: addon.productId, quantity: addon.quantity })) }; }))})});
