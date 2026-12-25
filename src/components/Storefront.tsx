@@ -419,7 +419,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   function change<K extends keyof EnquiryData>(key: K, value: EnquiryData[K]) {
     if (key === "phone") {
       setCheckoutAuthenticated(false); setCheckoutOtpSent(false); setCheckoutOtp("");
-      setCheckoutAuthMessage("Phone number changed. Please verify the new number to receive the discount.");
+      setCheckoutAuthMessage("");
     }
     if (key === "city") {
       changeCity(String(value));
