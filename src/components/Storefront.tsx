@@ -567,7 +567,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step !== 2) return;
-    if (!isValidIndianMobile(form.phone)) {
+    if (!isValidPhoneNumber(form.phone)) {
       setStep(1);
       setError("Enter a valid phone number with country code (e.g. +91 98765 43210 or +44 7700 900123) before continuing to payment.");
       return;
