@@ -54,7 +54,7 @@ export default function PaymentReturnPage() {
 
   return (
     <main className="payment-return-page">
-      <section className="success-card" role="status">
+      <section className={`success-card payment-return-card payment-state-${state}`} role="status">
         <div className="eyebrow">Vasthrapetty · Cashfree sandbox</div>
         <div className="success-check">{state === "succeeded" ? "✓" : state === "failed" || state === "error" ? "!" : "₹"}</div>
         <h1>{heading}</h1>
