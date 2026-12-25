@@ -7,7 +7,6 @@ import StoreProductCard from "@/components/StoreProductCard";
 import CartActionControl from "@/components/CartActionControl";
 import TestimonialsRibbon, { type CustomerTestimonial } from "@/components/TestimonialsRibbon";
 import CashfreeCheckout from "@/components/CashfreeCheckout";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Product = {
   id: string;
@@ -183,14 +182,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   const [submittedEnquiryId,setSubmittedEnquiryId] = useState("");
   const [submittedAmount,setSubmittedAmount] = useState(0);
   const [checkoutGate,setCheckoutGate] = useState(false);
-  const [checkoutMethod,setCheckoutMethod] = useState<"otp"|"password"|"guest">("otp");
-  const [checkoutOtpSent,setCheckoutOtpSent] = useState(false);
-  const [checkoutOtp,setCheckoutOtp] = useState("");
-  const [checkoutPassword,setCheckoutPassword] = useState("");
-  const [newAccountPassword,setNewAccountPassword] = useState("");
-  const [checkoutAuthenticated,setCheckoutAuthenticated] = useState(false);
-  const [checkoutAuthBusy,setCheckoutAuthBusy] = useState(false);
-  const [checkoutAuthMessage,setCheckoutAuthMessage] = useState("");
+  const [checkoutOptionMessage,setCheckoutOptionMessage] = useState("");
   const [cart,setCart] = useState<CartLine[]>([]);
   const [hamperDraft,setHamperDraft] = useState<CartLine[]>([]);
   const [recentlyAddedCustomHamper,setRecentlyAddedCustomHamper] = useState<{id:string;items:Product[]}|null>(null);
@@ -417,10 +409,6 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     }, 350);
   }
   function change<K extends keyof EnquiryData>(key: K, value: EnquiryData[K]) {
-    if (key === "phone") {
-      setCheckoutAuthenticated(false); setCheckoutOtpSent(false); setCheckoutOtp("");
-      setCheckoutAuthMessage("");
-    }
     if (key === "city") {
       changeCity(String(value));
       return;
@@ -579,54 +567,6 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     }
     setStep(current => Math.min(2, current + 1));
   }
-  function authPhone(value: string) {
-    const compact = value.trim().replace(/[\s().-]/g, "");
-    const digits = compact.replace(/\D/g, "");
-    if (/^\d{10}$/.test(digits)) return "+91" + digits;
-    if (/^91\d{10}$/.test(digits) && !compact.startsWith("+")) return "+" + digits;
-    return compact;
-  }
-  async function sendCheckoutOtp() {
-    setCheckoutAuthBusy(true); setCheckoutAuthMessage("");
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInWithOtp({ phone: authPhone(form.phone), options: { shouldCreateUser: true, data: { full_name: form.name.trim() } } });
-      if (error) throw error;
-      setCheckoutOtpSent(true); setCheckoutAuthMessage("A verification code has been sent to your mobile number.");
-    } catch (e) { setCheckoutAuthMessage(e instanceof Error ? e.message : "Could not send the verification code."); }
-    finally { setCheckoutAuthBusy(false); }
-  }
-  async function verifyCheckoutOtp() {
-    setCheckoutAuthBusy(true); setCheckoutAuthMessage("");
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.verifyOtp({ phone: authPhone(form.phone), token: checkoutOtp.trim(), type: "sms" });
-      if (error) throw error;
-      setCheckoutAuthenticated(true); setCheckoutAuthMessage("Mobile number verified. Your 10% registered-customer discount will be applied at checkout.");
-    } catch (e) { setCheckoutAuthMessage(e instanceof Error ? e.message : "The verification code could not be verified."); }
-    finally { setCheckoutAuthBusy(false); }
-  }
-  async function signInWithCheckoutPassword() {
-    setCheckoutAuthBusy(true); setCheckoutAuthMessage("");
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInWithPassword({ phone: authPhone(form.phone), password: checkoutPassword });
-      if (error) throw error;
-      setCheckoutAuthenticated(true); setCheckoutAuthMessage("Signed in. Your 10% registered-customer discount will be applied at checkout.");
-    } catch (e) { setCheckoutAuthMessage(e instanceof Error ? e.message : "Could not sign in with those details."); }
-    finally { setCheckoutAuthBusy(false); }
-  }
-  async function setCheckoutAccountPassword() {
-    if (newAccountPassword.length < 8) { setCheckoutAuthMessage("Use a password with at least 8 characters."); return; }
-    setCheckoutAuthBusy(true); setCheckoutAuthMessage("");
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.updateUser({ password: newAccountPassword });
-      if (error) throw error;
-      setNewAccountPassword(""); setCheckoutAuthMessage("Password saved. You can use mobile OTP or this password next time.");
-    } catch (e) { setCheckoutAuthMessage(e instanceof Error ? e.message : "Could not save your password."); }
-    finally { setCheckoutAuthBusy(false); }
-  }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step !== 2) return;
@@ -637,7 +577,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     }
     setError(""); setSubmitting(true);
     try {
-      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, checkoutMode: checkoutAuthenticated ? "registered" : "guest", cartItems: cartProducts.filter(line => !line.product.isCuratedHamper && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(line.productId)).map(line => ({ productId: line.productId, quantity: line.quantity })), giftPackages: recipients.flatMap(recipient => recipient.assignedHamperIds.map(hamperId => { const pkg = giftPackages.find(item => item.id === hamperId)!; return { ...pkg, recipientName: recipient.name, occasion: recipient.occasion, deliveryDate: useSharedDeliveryAddress ? sharedDelivery.deliveryDate : recipient.deliveryDate, deliveryAddress: useSharedDeliveryAddress ? sharedDelivery.address : recipient.deliveryAddress, deliveryPostcode: useSharedDeliveryAddress ? sharedDelivery.postcode : recipient.deliveryPostcode, deliveryLat: useSharedDeliveryAddress ? sharedDelivery.lat : recipient.deliveryLat, deliveryLon: useSharedDeliveryAddress ? sharedDelivery.lon : recipient.deliveryLon, deliveryInstructions: useSharedDeliveryAddress ? sharedDelivery.instructions : recipient.deliveryInstructions, recipientMessage: recipient.recipientMessage, items: pkg.hamperType === "curated" ? [] : pkg.items.filter(item => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(item.productId)), addons: pkg.addons.filter(addon => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(addon.productId)).map(addon => ({ addonId: addon.productId, quantity: addon.quantity })) }; }))})});
+      const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form, checkoutMode: "guest", cartItems: cartProducts.filter(line => !line.product.isCuratedHamper && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(line.productId)).map(line => ({ productId: line.productId, quantity: line.quantity })), giftPackages: recipients.flatMap(recipient => recipient.assignedHamperIds.map(hamperId => { const pkg = giftPackages.find(item => item.id === hamperId)!; return { ...pkg, recipientName: recipient.name, occasion: recipient.occasion, deliveryDate: useSharedDeliveryAddress ? sharedDelivery.deliveryDate : recipient.deliveryDate, deliveryAddress: useSharedDeliveryAddress ? sharedDelivery.address : recipient.deliveryAddress, deliveryPostcode: useSharedDeliveryAddress ? sharedDelivery.postcode : recipient.deliveryPostcode, deliveryLat: useSharedDeliveryAddress ? sharedDelivery.lat : recipient.deliveryLat, deliveryLon: useSharedDeliveryAddress ? sharedDelivery.lon : recipient.deliveryLon, deliveryInstructions: useSharedDeliveryAddress ? sharedDelivery.instructions : recipient.deliveryInstructions, recipientMessage: recipient.recipientMessage, items: pkg.hamperType === "curated" ? [] : pkg.items.filter(item => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(item.productId)), addons: pkg.addons.filter(addon => new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$","i").test(addon.productId)).map(addon => ({ addonId: addon.productId, quantity: addon.quantity })) }; }))})});
       const result=await response.json();
       if(!response.ok || !result.ok) throw new Error(result.error||"We couldn't save your enquiry. Please try again.");
       setSubmittedEnquiryId(String(result.enquiryId || ""));
@@ -647,7 +587,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       setError(e instanceof Error ? e.message : "We couldn’t complete your request just now. Please try again.");
     } finally { setSubmitting(false); }
   }
-  function reset() {setGiftPackages([]);if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setSubmittedEnquiryId("");setSubmittedAmount(0);setCheckoutGate(false);setCheckoutOtpSent(false);setCheckoutOtp("");setCheckoutPassword("");setNewAccountPassword("");setCheckoutAuthenticated(false);setCheckoutMethod("otp");setCheckoutAuthMessage("");setCart([]);setHamperDraft([]);setCartOpen(false);}
+  function reset() {setGiftPackages([]);if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setSubmittedEnquiryId("");setSubmittedAmount(0);setCheckoutGate(false);setCheckoutOptionMessage("");setCart([]);setHamperDraft([]);setCartOpen(false);}
 
   const today=new Date(); const minDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const googleMapsUrl=form.deliveryLat!==null && form.deliveryLon!==null
@@ -758,10 +698,34 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
           <button type="button" className="button button-outline gift-add-package" onClick={addRecipient}>＋ Add another recipient</button>
           {giftPackages.length>0&&<div className="gift-allocation"><b>Your gifts are taking shape</b><small>{giftPackages.filter(pkg=>recipients.some(recipient=>recipient.assignedHamperIds.includes(pkg.id))).length} of {giftPackages.length} hampers have a recipient. Any remaining gifts can be chosen before you continue.</small></div>}
         </section>}
-        {step===1 && <section className="form-step"><div className="eyebrow">Your details</div><h3>Where can we reach you?</h3><p>Share your contact details so our team can discuss the hamper with you.</p><div className="two-fields"><label className="form-field"><span>Your name *</span><input autoComplete="name" value={form.name} onChange={e=>change("name",e.target.value)} placeholder="Name"/></label><label className="form-field"><span>WhatsApp number *</span><input type="tel" autoComplete="tel" value={form.phone} onChange={e=>change("phone",e.target.value)} placeholder="+91 98765 43210 or +44 7700 900123"/></label></div><label className="form-field"><span>Email (optional)</span><input type="text" inputMode="email" autoComplete="email" value={form.email} onChange={e=>change("email",e.target.value)} placeholder="Email address"/></label><label className="form-field"><span>Anything else you&apos;d like us to know? (optional)</span><textarea value={form.brief} onChange={e=>change("brief",e.target.value)} placeholder="Additional notes for our team."/></label></section>}        {step===2 && <section className="form-step"><div className="eyebrow">Final check</div><h3>Review your gifting order</h3><p>Review each recipient and the hampers assigned to them before sending your enquiry.</p>{useSharedDeliveryAddress && <div className="gift-package-card"><div className="review-address"><b>Common delivery details</b><span>{[sharedDelivery.address,sharedDelivery.postcode,sharedDelivery.instructions].filter(Boolean).join(", ")||"Address not added"}</span><span>{sharedDelivery.deliveryDate||"Delivery date not selected"}</span></div></div>}{recipients.map((recipient,index)=><div className="gift-package-card" key={recipient.id}><div className="eyebrow">Recipient {index+1}</div><h4>{recipient.name}</h4>{giftPackages.filter(pkg=>recipient.assignedHamperIds.includes(pkg.id)).map(pkg=><div className="review-hamper-row" key={pkg.id}><b>{pkg.hamperType==="curated"?(curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.name||"Curated hamper"):"Custom hamper"}</b><small>{pkg.hamperType==="curated"?(curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.contents.join(" · ")||"Fixed curated gift"):[...pkg.items.map(item=>([...products,...addons].find(p=>p.id===item.productId)?.name||"Item")+" × "+item.quantity),...pkg.addons.map(item=>(addons.find(p=>p.id===item.productId)?.name||"Add-on")+" × "+item.quantity)].join(", ")}</small></div>)}<div className="review-address"><b>Delivery destination</b><span>{[useSharedDeliveryAddress?sharedDelivery.address:recipient.deliveryAddress,useSharedDeliveryAddress?sharedDelivery.postcode:recipient.deliveryPostcode,useSharedDeliveryAddress?sharedDelivery.instructions:recipient.deliveryInstructions].filter(Boolean).join(", ")||"Address not added"}</span>{!useSharedDeliveryAddress && <span>{recipient.deliveryDate||"Delivery date not selected"}</span>}</div><p><b>Occasion:</b> {recipient.occasion||"Not specified"}</p></div>)}<div className="cart-total"><span>Estimated product subtotal</span><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><p className="cart-disclaimer">Next, you’ll continue to a demo checkout to test the payment experience. No money will be collected. Delivery, taxes and any unpriced custom additions will be confirmed separately.</p>{checkoutGate && <div className="gift-package-card checkout-login-gate"><div className="eyebrow">Registered customer benefit</div><h3>Sign in and save 10%</h3><p>Verify your mobile number to receive 10% off the product total. You can also continue as a guest without a discount.</p>{checkoutAuthenticated ? <div><b>Mobile number verified</b><p>Your 10% discount will be applied when the order total is calculated.</p><label className="form-field"><span>Set a password for future checkouts (optional)</span><input type="password" autoComplete="new-password" value={newAccountPassword} onChange={e=>setNewAccountPassword(e.target.value)} placeholder="At least 8 characters"/></label><button type="button" className="button button-outline" disabled={checkoutAuthBusy||!newAccountPassword} onClick={setCheckoutAccountPassword}>Save password</button></div> : <><div className="gift-arrangement-options"><label className={"gift-arrangement-choice"+(checkoutMethod==="otp"?" selected":"")}><input type="radio" name="checkoutMethod" checked={checkoutMethod==="otp"} onChange={()=>{setCheckoutMethod("otp");setCheckoutAuthMessage("");}}/><span><b>Mobile OTP</b><small>Sign in or create your account using a verification code.</small></span></label><label className={"gift-arrangement-choice"+(checkoutMethod==="password"?" selected":"")}><input type="radio" name="checkoutMethod" checked={checkoutMethod==="password"} onChange={()=>{setCheckoutMethod("password");setCheckoutAuthMessage("");}}/><span><b>Mobile number + password</b><small>For customers who have already set a password.</small></span></label></div>{checkoutMethod==="otp" ? (checkoutOtpSent ? <><label className="form-field"><span>Verification code</span><input inputMode="numeric" autoComplete="one-time-code" value={checkoutOtp} onChange={e=>setCheckoutOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit code"/></label><button type="button" className="button" disabled={checkoutAuthBusy||checkoutOtp.length!==6} onClick={verifyCheckoutOtp}>{checkoutAuthBusy?"Verifying…":"Verify mobile number"}</button><button type="button" className="quiet-action" disabled={checkoutAuthBusy} onClick={sendCheckoutOtp}>Resend code</button></> : <button type="button" className="button" disabled={checkoutAuthBusy||!isValidPhoneNumber(form.phone)} onClick={sendCheckoutOtp}>{checkoutAuthBusy?"Sending code…":"Send mobile OTP"}</button>) : <><label className="form-field"><span>Password</span><input type="password" autoComplete="current-password" value={checkoutPassword} onChange={e=>setCheckoutPassword(e.target.value)} placeholder="Your password"/></label><button type="button" className="button" disabled={checkoutAuthBusy||!checkoutPassword} onClick={signInWithCheckoutPassword}>{checkoutAuthBusy?"Signing in…":"Sign in"}</button></>}</>}{checkoutAuthMessage&&<p className="form-note" role="status">{checkoutAuthMessage}</p>}<button type="button" className="quiet-action" onClick={()=>{setCheckoutMethod("guest");setCheckoutAuthenticated(false);setCheckoutAuthMessage("Guest checkout selected. The 10% registered-customer discount will not apply.");}}>Continue as guest — no discount</button></div>}</section>}
+        {step===1 && <section className="form-step"><div className="eyebrow">Your details</div><h3>Where can we reach you?</h3><p>Share your contact details so our team can discuss the hamper with you.</p><div className="two-fields"><label className="form-field"><span>Your name *</span><input autoComplete="name" value={form.name} onChange={e=>change("name",e.target.value)} placeholder="Name"/></label><label className="form-field"><span>WhatsApp number *</span><input type="tel" autoComplete="tel" value={form.phone} onChange={e=>change("phone",e.target.value)} placeholder="+91 98765 43210 or +44 7700 900123"/></label></div><label className="form-field"><span>Email (optional)</span><input type="text" inputMode="email" autoComplete="email" value={form.email} onChange={e=>change("email",e.target.value)} placeholder="Email address"/></label><label className="form-field"><span>Anything else you&apos;d like us to know? (optional)</span><textarea value={form.brief} onChange={e=>change("brief",e.target.value)} placeholder="Additional notes for our team."/></label></section>}        {step===2 && <section className="form-step"><div className="eyebrow">Final check</div><h3>Review your gifting order</h3><p>Review each recipient and the hampers assigned to them before sending your enquiry.</p>{useSharedDeliveryAddress && <div className="gift-package-card"><div className="review-address"><b>Common delivery details</b><span>{[sharedDelivery.address,sharedDelivery.postcode,sharedDelivery.instructions].filter(Boolean).join(", ")||"Address not added"}</span><span>{sharedDelivery.deliveryDate||"Delivery date not selected"}</span></div></div>}{recipients.map((recipient,index)=><div className="gift-package-card" key={recipient.id}><div className="eyebrow">Recipient {index+1}</div><h4>{recipient.name}</h4>{giftPackages.filter(pkg=>recipient.assignedHamperIds.includes(pkg.id)).map(pkg=><div className="review-hamper-row" key={pkg.id}><b>{pkg.hamperType==="curated"?(curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.name||"Curated hamper"):"Custom hamper"}</b><small>{pkg.hamperType==="curated"?(curatedHampers.find(h=>h.id===pkg.curatedHamperId)?.contents.join(" · ")||"Fixed curated gift"):[...pkg.items.map(item=>([...products,...addons].find(p=>p.id===item.productId)?.name||"Item")+" × "+item.quantity),...pkg.addons.map(item=>(addons.find(p=>p.id===item.productId)?.name||"Add-on")+" × "+item.quantity)].join(", ")}</small></div>)}<div className="review-address"><b>Delivery destination</b><span>{[useSharedDeliveryAddress?sharedDelivery.address:recipient.deliveryAddress,useSharedDeliveryAddress?sharedDelivery.postcode:recipient.deliveryPostcode,useSharedDeliveryAddress?sharedDelivery.instructions:recipient.deliveryInstructions].filter(Boolean).join(", ")||"Address not added"}</span>{!useSharedDeliveryAddress && <span>{recipient.deliveryDate||"Delivery date not selected"}</span>}</div><p><b>Occasion:</b> {recipient.occasion||"Not specified"}</p></div>)}<div className="cart-total"><span>Estimated product subtotal</span><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><p className="cart-disclaimer">Next, you’ll continue to a demo checkout to test the payment experience. No money will be collected. Delivery, taxes and any unpriced custom additions will be confirmed separately.</p>{checkoutGate && <div className="gift-package-card checkout-login-gate">
+          <div className="eyebrow">Registered customer benefit</div>
+          <h3>Sign in and save 10%</h3>
+          <p>Registered customers will receive 10% off the entire hamper value. Sign-in options are shown below as placeholders while we finalise the account and discount setup.</p>
+          <div className="checkout-provider-options" aria-label="Sign-in options">
+            <button type="button" className="checkout-provider-button" onClick={()=>setCheckoutOptionMessage("Google sign-in will be available here once authentication is configured.")}>
+              <span className="checkout-provider-mark checkout-google-mark" aria-hidden="true">G</span>
+              <span>Continue with Google</span>
+              <small>Coming soon</small>
+            </button>
+            <button type="button" className="checkout-provider-button" onClick={()=>setCheckoutOptionMessage("Facebook sign-in will be available here once authentication is configured.")}>
+              <span className="checkout-provider-mark checkout-facebook-mark" aria-hidden="true">f</span>
+              <span>Continue with Facebook</span>
+              <small>Coming soon</small>
+            </button>
+            <button type="button" className="checkout-provider-button" onClick={()=>setCheckoutOptionMessage("Email and password sign-in will be available here once authentication is configured.")}>
+              <span className="checkout-provider-mark checkout-email-mark" aria-hidden="true">@</span>
+              <span>Continue with email &amp; password</span>
+              <small>Coming soon</small>
+            </button>
+          </div>
+          {checkoutOptionMessage && <p className="checkout-placeholder-note" role="status">{checkoutOptionMessage}</p>}
+          <p className="checkout-placeholder-disclaimer">Account sign-in and the 10% discount are not active yet. No discount will be applied until the backend rules are finalised.</p>
+          <button type="button" className="quiet-action" onClick={()=>setCheckoutOptionMessage("Guest checkout selected. You can continue without creating an account.")}>Continue as guest</button>
+        </div>}</section>}
 
         {error&&<div className="form-error" role="alert">{error}</div>}
-        <div className="form-actions"><button type="button" className="button button-outline" disabled={step===0||submitting} onClick={()=>setStep(v=>Math.max(0,v-1))}>← Back</button><span className="form-note">You can leave any question unanswered.</span><button type="button" className="button" disabled={submitting} onClick={()=>step<2?continueStep():!checkoutGate?setCheckoutGate(true):(checkoutAuthenticated||checkoutMethod==="guest")?enquiryFormRef.current?.requestSubmit():undefined}>{submitting?"Preparing checkout…":step<2?"Continue →":!checkoutGate?"Continue to login & checkout ↗":checkoutAuthenticated?"Continue to payment ↗":checkoutMethod==="guest"?"Continue as guest ↗":"Complete sign-in first"}</button></div>
+        <div className="form-actions"><button type="button" className="button button-outline" disabled={step===0||submitting} onClick={()=>setStep(v=>Math.max(0,v-1))}>← Back</button><span className="form-note">You can leave any question unanswered.</span><button type="button" className="button" disabled={submitting} onClick={()=>step<2?continueStep():!checkoutGate?setCheckoutGate(true):enquiryFormRef.current?.requestSubmit()}>{submitting?"Preparing checkout…":step<2?"Continue →":!checkoutGate?"Continue to login & checkout ↗":"Continue as guest ↗"}</button></div>
       </form>}
       </div>
     </section>
