@@ -10,11 +10,13 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   applicationName: "Vasthrapetty",
   appleWebApp: {
+    startupImage: [],
     capable: true,
     title: "Vasthrapetty",
     statusBarStyle: "default",
   },
   icons: {
+    apple: [{ url: "/images/vasthrapetty-logo.png", sizes: "1228x546", type: "image/png" }],
     icon: [
       { url: "/icons/icon-192.svg", type: "image/svg+xml", sizes: "192x192" },
       { url: "/icons/icon-512.svg", type: "image/svg+xml", sizes: "512x512" },
