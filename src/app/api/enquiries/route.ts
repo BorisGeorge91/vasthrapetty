@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const enquirySchema = z.object({
+  checkoutMode: z.enum(["guest", "registered"]).optional().default("guest"),
   deliveryDate: z.string().max(10).optional().default(""),
   city: z.string().max(1200).optional().default(""),
   deliveryPlaceId: z.string().max(256).optional().default(""),
@@ -127,7 +128,10 @@ export async function POST(request: Request) {
       }
     }
     const { data: authResult } = await supabase.auth.getUser();
-    if (authResult.user) {
+    if (payload.checkoutMode === "registered" && !authResult.user) {
+      return NextResponse.json({ error: "Please sign in again to receive the registered-customer discount." }, { status: 401 });
+    }
+    if (payload.checkoutMode === "registered" && authResult.user) {
       const { error: accountError } = await supabase.rpc("attach_enquiry_customer_account", {
         p_enquiry_id: data,
       });
