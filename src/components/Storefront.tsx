@@ -86,12 +86,13 @@ const blank: EnquiryData = {
 const steps = ["Choose your hampers","Your details","Review & submit"];
 function isValidPhoneNumber(value: string) {
   const input = value.trim();
+  const compact = input.replace(/[\s().-]/g, "");
   const digits = input.replace(/\D/g, "");
   // Preserve the existing Indian formats: 10 digits or 91 + 10 digits.
   if (/^\d{10}$/.test(digits)) return true;
   if (/^91\d{10}$/.test(digits) && !input.startsWith("+")) return true;
   // International numbers must use E.164 with an explicit + country code.
-  return /^\+[1-9]\d{7,14}$/.test(input);
+  return /^\+[1-9]\d{7,14}$/.test(compact);
 }
 function AddressAutocompleteInput({ value, postcode, onChange, onSelect, placeholder }: {
   value: string; postcode: string;
