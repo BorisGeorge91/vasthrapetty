@@ -7,6 +7,7 @@ import StoreProductCard from "@/components/StoreProductCard";
 import CartActionControl from "@/components/CartActionControl";
 import TestimonialsRibbon, { type CustomerTestimonial } from "@/components/TestimonialsRibbon";
 import CashfreeCheckout from "@/components/CashfreeCheckout";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Product = {
   id: string;
@@ -181,6 +182,15 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
   const [success,setSuccess] = useState(false);
   const [submittedEnquiryId,setSubmittedEnquiryId] = useState("");
   const [submittedAmount,setSubmittedAmount] = useState(0);
+  const [checkoutGate,setCheckoutGate] = useState(false);
+  const [checkoutMethod,setCheckoutMethod] = useState<"otp"|"password"|"guest">("otp");
+  const [checkoutOtpSent,setCheckoutOtpSent] = useState(false);
+  const [checkoutOtp,setCheckoutOtp] = useState("");
+  const [checkoutPassword,setCheckoutPassword] = useState("");
+  const [newAccountPassword,setNewAccountPassword] = useState("");
+  const [checkoutAuthenticated,setCheckoutAuthenticated] = useState(false);
+  const [checkoutAuthBusy,setCheckoutAuthBusy] = useState(false);
+  const [checkoutAuthMessage,setCheckoutAuthMessage] = useState("");
   const [cart,setCart] = useState<CartLine[]>([]);
   const [hamperDraft,setHamperDraft] = useState<CartLine[]>([]);
   const [recentlyAddedCustomHamper,setRecentlyAddedCustomHamper] = useState<{id:string;items:Product[]}|null>(null);
