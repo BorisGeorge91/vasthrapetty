@@ -16,12 +16,12 @@ Deno.serve(async (req: Request) => {
  try {
   const cr=await rpc("get_cashfree_checkout_context",{p_enquiry_id:body.enquiryId}); const rows=await cr.json();
   if(!cr.ok||!Array.isArray(rows)||!rows.length) return json({error:"We couldn't verify the order total. Please contact Vasthrapetty."},400);
-  const c=rows[0], amount=Number(c.amount), rawPhone=String(c.customer_phone||"").trim(), digits=rawPhone.replace(/\D/g,"");
+  const c=rows[0], amount=Number(c.amount), rawPhone=String(c.customer_phone||"").trim(), compactPhone=rawPhone.replace(/[\\s().-]/g,""), digits=rawPhone.replace(/\D/g,"");
   // Cashfree accepts a leading '+' to identify an international phone number.
   // Keep domestic Indian numbers in the existing 10-digit format.
   const phone = /^\d{10}$/.test(digits) ? digits
     : /^91\d{10}$/.test(digits) && !rawPhone.startsWith("+") ? digits.slice(2)
-    : /^\+[1-9]\d{7,14}$/.test(rawPhone) ? rawPhone : "";
+    : /^\+[1-9]\d{7,14}$/.test(compactPhone) ? compactPhone : "";
   if(!Number.isFinite(amount)||amount<=0) return json({error:"This order does not have a payable product total."},400);
   if(!phone) return json({error:"Please enter a valid phone number with its country code (for example, +44 7700 900123)."},400);
   const orderId="vp_"+crypto.randomUUID().replace(/-/g,""), origin=req.headers.get("x-app-base-url")||env("APP_BASE_URL");
