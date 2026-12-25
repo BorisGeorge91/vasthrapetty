@@ -575,6 +575,54 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     }
     setStep(current => Math.min(2, current + 1));
   }
+  function authPhone(value: string) {
+    const compact = value.trim().replace(/[\\s().-]/g, "");
+    const digits = compact.replace(/\\D/g, "");
+    if (/^\\d{10}$/.test(digits)) return "+91" + digits;
+    if (/^91\\d{10}$/.test(digits) && !compact.startsWith("+")) return "+" + digits;
+    return compact;
+  }
+  async function sendCheckoutOtp() {
+    setCheckoutAuthBusy(true); setCheckoutAuthMessage("");
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.signInWithOtp({ phone: authPhone(form.phone), options: { shouldCreateUser: true, data: { full_name: form.name.trim() } } });
+      if (error) throw error;
+      setCheckoutOtpSent(true); setCheckoutAuthMessage("A verification code has been sent to your mobile number.");
+    } catch (e) { setCheckoutAuthMessage(e instanceof Error ? e.message : "Could not send the verification code."); }
+    finally { setCheckoutAuthBusy(false); }
+  }
+  async function verifyCheckoutOtp() {
+    setCheckoutAuthBusy(true); setCheckoutAuthMessage("");
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.verifyOtp({ phone: authPhone(form.phone), token: checkoutOtp.trim(), type: "sms" });
+      if (error) throw error;
+      setCheckoutAuthenticated(true); setCheckoutAuthMessage("Mobile number verified. Your 10% registered-customer discount will be applied at checkout.");
+    } catch (e) { setCheckoutAuthMessage(e instanceof Error ? e.message : "The verification code could not be verified."); }
+    finally { setCheckoutAuthBusy(false); }
+  }
+  async function signInWithCheckoutPassword() {
+    setCheckoutAuthBusy(true); setCheckoutAuthMessage("");
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.signInWithPassword({ phone: authPhone(form.phone), password: checkoutPassword });
+      if (error) throw error;
+      setCheckoutAuthenticated(true); setCheckoutAuthMessage("Signed in. Your 10% registered-customer discount will be applied at checkout.");
+    } catch (e) { setCheckoutAuthMessage(e instanceof Error ? e.message : "Could not sign in with those details."); }
+    finally { setCheckoutAuthBusy(false); }
+  }
+  async function setCheckoutAccountPassword() {
+    if (newAccountPassword.length < 8) { setCheckoutAuthMessage("Use a password with at least 8 characters."); return; }
+    setCheckoutAuthBusy(true); setCheckoutAuthMessage("");
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.updateUser({ password: newAccountPassword });
+      if (error) throw error;
+      setNewAccountPassword(""); setCheckoutAuthMessage("Password saved. You can use mobile OTP or this password next time.");
+    } catch (e) { setCheckoutAuthMessage(e instanceof Error ? e.message : "Could not save your password."); }
+    finally { setCheckoutAuthBusy(false); }
+  }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step !== 2) return;
