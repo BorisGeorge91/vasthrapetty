@@ -1854,3 +1854,7 @@ input,textarea,select{accent-color:var(--taupe)}
   .success-card{padding:35px 20px}
   .payment-return-page{padding:18px}
 }
+
+.payment-state-succeeded .success-check{background:#edf2e9;border-color:#a9b99f;color:#42613f}
+.payment-state-failed .success-check,.payment-state-error .success-check{background:#f6ebe7;border-color:#d7b3a7;color:#8a493d}
+.payment-state-pending .success-check,.payment-state-checking .success-check{background:#f1ece4;border-color:#c9bba9;color:#75634e}
