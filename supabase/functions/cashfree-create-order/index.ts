@@ -16,9 +16,14 @@ Deno.serve(async (req: Request) => {
  try {
   const cr=await rpc("get_cashfree_checkout_context",{p_enquiry_id:body.enquiryId}); const rows=await cr.json();
   if(!cr.ok||!Array.isArray(rows)||!rows.length) return json({error:"We couldn't verify the order total. Please contact Vasthrapetty."},400);
-  const c=rows[0], amount=Number(c.amount), digits=String(c.customer_phone||"").replace(/\D/g,""), phone=digits.length===12&&digits.startsWith("91")?digits.slice(2):digits;
+  const c=rows[0], amount=Number(c.amount), rawPhone=String(c.customer_phone||"").trim(), digits=rawPhone.replace(/\D/g,"");
+  // Cashfree accepts a leading '+' to identify an international phone number.
+  // Keep domestic Indian numbers in the existing 10-digit format.
+  const phone = /^\d{10}$/.test(digits) ? digits
+    : /^91\d{10}$/.test(digits) && !rawPhone.startsWith("+") ? digits.slice(2)
+    : /^\+[1-9]\d{7,14}$/.test(rawPhone) ? rawPhone : "";
   if(!Number.isFinite(amount)||amount<=0) return json({error:"This order does not have a payable product total."},400);
-  if(!/^\d{10}$/.test(phone)) return json({error:"Please provide a valid 10-digit Indian mobile number before payment."},400);
+  if(!phone) return json({error:"Please enter a valid phone number with its country code (for example, +44 7700 900123)."},400);
   const orderId="vp_"+crypto.randomUUID().replace(/-/g,""), origin=req.headers.get("x-app-base-url")||env("APP_BASE_URL");
   if(!origin.startsWith("https://")) return json({error:"Application base URL is not configured."},503);
   const gateway=await fetch("https://sandbox.cashfree.com/pg/orders",{method:"POST",headers:cashfreeHeaders(),body:JSON.stringify({order_id:orderId,order_amount:Number(amount.toFixed(2)),order_currency:"INR",customer_details:{customer_id:"vp_"+body.enquiryId.replace(/-/g,"").slice(0,24),customer_name:String(c.customer_name||"Vasthrapetty Customer").slice(0,100),customer_email:c.customer_email||undefined,customer_phone:phone},order_meta:{return_url:origin.replace(/\/+$/,"")+"/payment/return?order_id={order_id}",notify_url:env("SUPABASE_URL")+"/functions/v1/cashfree-webhook"},order_note:"Vasthrapetty test checkout"})});
