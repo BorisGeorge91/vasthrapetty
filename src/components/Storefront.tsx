@@ -643,7 +643,7 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
       setError(e instanceof Error ? e.message : "We couldn’t complete your request just now. Please try again.");
     } finally { setSubmitting(false); }
   }
-  function reset() {setGiftPackages([]);if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setSubmittedEnquiryId("");setSubmittedAmount(0);setCart([]);setHamperDraft([]);setCartOpen(false);}
+  function reset() {setGiftPackages([]);if(addressLookupTimer.current)clearTimeout(addressLookupTimer.current);addressLookupController.current?.abort();setAddressBusy(false);setSuggestions([]);setForm(blank);setStep(0);setError("");setSuccess(false);setSubmittedEnquiryId("");setSubmittedAmount(0);setCheckoutGate(false);setCheckoutOtpSent(false);setCheckoutOtp("");setCheckoutPassword("");setNewAccountPassword("");setCheckoutAuthenticated(false);setCheckoutMethod("otp");setCheckoutAuthMessage("");setCart([]);setHamperDraft([]);setCartOpen(false);}
 
   const today=new Date(); const minDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const googleMapsUrl=form.deliveryLat!==null && form.deliveryLon!==null
