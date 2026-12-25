@@ -576,10 +576,10 @@ export default function Storefront({ heroProducts = [], testimonials = [], produ
     setStep(current => Math.min(2, current + 1));
   }
   function authPhone(value: string) {
-    const compact = value.trim().replace(/[\\s().-]/g, "");
-    const digits = compact.replace(/\\D/g, "");
-    if (/^\\d{10}$/.test(digits)) return "+91" + digits;
-    if (/^91\\d{10}$/.test(digits) && !compact.startsWith("+")) return "+" + digits;
+    const compact = value.trim().replace(/[\s().-]/g, "");
+    const digits = compact.replace(/\D/g, "");
+    if (/^\d{10}$/.test(digits)) return "+91" + digits;
+    if (/^91\d{10}$/.test(digits) && !compact.startsWith("+")) return "+" + digits;
     return compact;
   }
   async function sendCheckoutOtp() {
