@@ -61,11 +61,11 @@ export async function POST(request: Request) {
   }
 
   const rawPhone = parsed.data.phone.trim();
-  const compactPhone = rawPhone.replace(/[\\s().-]/g, "");
-  const phoneDigits = rawPhone.replace(/\\D/g, "");
-  const validPhone = /^\\d{10}$/.test(phoneDigits)
-    || (/^91\\d{10}$/.test(phoneDigits) && !rawPhone.startsWith("+"))
-    || /^\\+[1-9]\\d{7,14}$/.test(compactPhone);
+  const compactPhone = rawPhone.replace(/[\s().-]/g, "");
+  const phoneDigits = rawPhone.replace(/\D/g, "");
+  const validPhone = /^\d{10}$/.test(phoneDigits)
+    || (/^91\d{10}$/.test(phoneDigits) && !rawPhone.startsWith("+"))
+    || /^\+[1-9]\d{7,14}$/.test(compactPhone);
   if (!validPhone) {
     return NextResponse.json(
       { error: "Enter a valid phone number with country code (e.g. +91 98765 43210 or +44 7700 900123)." },
