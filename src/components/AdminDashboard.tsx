@@ -302,9 +302,7 @@ export default function AdminDashboard() {
               throw copyError;
             }
           }
-          const { data: archived, error: archiveError } = await db.from("products").update({ status: "archived", is_hero: false }).eq("id", editingId).select("id").maybeSingle();
-          if (archiveError) throw archiveError;
-          if (!archived) throw new Error("The source product could not be archived. The new hamper was created, but the original product was left unchanged.");
+
         }
         if (images.length) {
           const { data: previousImages, error: previousError } = await db.from("curated_hamper_images").select("storage_path").eq("curated_hamper_id", hamperId);
@@ -332,6 +330,11 @@ export default function AdminDashboard() {
             const { error: storageError } = await db.storage.from("product-images").remove(oldPaths);
             if (storageError) throw storageError;
           }
+        }
+        if (convertingProduct && editingId) {
+          const { data: archived, error: archiveError } = await db.from("products").update({ status: "archived", is_hero: false }).eq("id", editingId).select("id").maybeSingle();
+          if (archiveError) throw archiveError;
+          if (!archived) throw new Error("The source product could not be archived. The new hamper remains saved; the original product was left unchanged.");
         }
         await loadData();
         setMessage(editingKind === "product" ? "Product converted to a curated hamper. The original product was archived to preserve order history." : editingId ? "Hamper updated successfully." : "Hamper added to catalogue.");
@@ -372,9 +375,7 @@ export default function AdminDashboard() {
             throw copyError;
           }
         }
-        const { data: archived, error: archiveError } = await db.from("curated_hampers").update({ status: "archived", is_hero: false }).eq("id", editingId).select("id").maybeSingle();
-        if (archiveError) throw archiveError;
-        if (!archived) throw new Error("The source hamper could not be archived. The new product was created, but the original hamper was left unchanged.");
+
       }
       if (images.length > 0) {
         // A newly selected image set replaces the previous set. Upload first so a failed
@@ -406,6 +407,11 @@ export default function AdminDashboard() {
           const { error: deleteFilesError } = await db.storage.from("product-images").remove(oldPaths);
           if (deleteFilesError) throw deleteFilesError;
         }
+      }
+      if (convertingHamper && editingId) {
+        const { data: archived, error: archiveError } = await db.from("curated_hampers").update({ status: "archived", is_hero: false }).eq("id", editingId).select("id").maybeSingle();
+        if (archiveError) throw archiveError;
+        if (!archived) throw new Error("The source hamper could not be archived. The new product remains saved; the original hamper was left unchanged.");
       }
       await loadData();
       setMessage(editingKind === "hamper" ? "Curated hamper converted to a product. The original hamper was archived to preserve order history." : editingId ? "Product updated successfully." : "Product added successfully.");
