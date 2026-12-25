@@ -52,6 +52,7 @@ export default function AdminDashboard() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingKind, setEditingKind] = useState<"product" | "hamper" | null>(null);
   const [name, setName] = useState("");
   const [stockQuantity, setStockQuantity] = useState("0");
   const [description, setDescription] = useState("");
@@ -244,17 +245,17 @@ export default function AdminDashboard() {
   }
   async function signOut() { await db?.auth.signOut(); setTab("overview"); }
   function clearEditor() {
-    setEditingId(null); setName(""); setDescription(""); setPrice(""); setSalePrice("");
+    setEditingId(null); setEditingKind(null); setName(""); setDescription(""); setPrice(""); setSalePrice("");
     setCategoryId(categories[0]?.id || ""); setStatus("draft"); setCatalogueType("product"); setStockQuantity("0"); setImages([]);
   }
   function editProduct(product: Product) {
-    setEditingId(product.id); setName(product.name); setDescription(product.description || "");
+    setEditingId(product.id); setEditingKind("product"); setName(product.name); setDescription(product.description || "");
     setPrice(String(product.price)); setSalePrice(product.sale_price == null ? "" : String(product.sale_price)); setCategoryId(product.category_id || "");
     setStatus(product.status === "published" ? "published" : "draft"); setCatalogueType(product.catalogue_type || "product"); setStockQuantity(product.stock_quantity == null ? "unlimited" : String(product.stock_quantity)); setImages([]);
     setTab("add"); setMessage("");
   }
   function editCuratedHamper(hamper: CuratedHamperAdmin) {
-    setEditingId(hamper.id); setName(hamper.name); setDescription(hamper.description || "");
+    setEditingId(hamper.id); setEditingKind("hamper"); setName(hamper.name); setDescription(hamper.description || "");
     setPrice(String(hamper.price)); setSalePrice(hamper.sale_price == null ? "" : String(hamper.sale_price)); setCategoryId(""); setStatus(hamper.status === "published" ? "published" : "draft");
     setCatalogueType("hamper"); setStockQuantity("0"); setImages([]); setTab("add"); setMessage("");
   }
@@ -268,14 +269,42 @@ export default function AdminDashboard() {
       if (catalogueType !== "hamper" && stockQuantity !== "unlimited" && (!/^\d+$/.test(stockQuantity) || !Number.isSafeInteger(Number(stockQuantity)) || Number(stockQuantity) < 0)) throw new Error("Stock quantity must be a whole number, zero or greater.");
       if (catalogueType === "hamper") {
         if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
-        let hamperId = editingId;
+        const convertingProduct = Boolean(editingId && editingKind === "product");
+        let hamperId = editingKind === "hamper" ? editingId : null;
         if (hamperId) {
-          const { error } = await db.from("curated_hampers").update({ name: name.trim(), description: description.trim() || null, price: Number(price), sale_price: salePrice === "" ? null : Number(salePrice), status }).eq("id", hamperId);
+          const { data, error } = await db.from("curated_hampers").update({ name: name.trim(), description: description.trim() || null, price: Number(price), sale_price: salePrice === "" ? null : Number(salePrice), status }).eq("id", hamperId).select("id").maybeSingle();
           if (error) throw error;
+          if (!data) throw new Error("The curated hamper was not found. Reload the catalogue and try again.");
         } else {
           const { data, error } = await db.from("curated_hampers").insert({ name: name.trim(), slug: slugify(name) + "-" + crypto.randomUUID().slice(0,8), description: description.trim() || null, price: Number(price), sale_price: salePrice === "" ? null : Number(salePrice), currency: "INR", status }).select("id").single();
           if (error) throw error;
           hamperId = data.id;
+        }
+        if (convertingProduct && editingId) {
+          const { data: sourceImages, error: sourceError } = await db.from("product_images").select("storage_path,alt_text,display_order").eq("product_id", editingId).order("display_order");
+          if (sourceError) throw sourceError;
+          if (!images.length && sourceImages?.length) {
+            const copiedPaths: string[] = [];
+            try {
+              for (const image of sourceImages) {
+                const { data: file, error: downloadError } = await db.storage.from("product-images").download(image.storage_path);
+                if (downloadError || !file) throw downloadError || new Error("Could not read an existing product image.");
+                const ext = image.storage_path.split(".").pop() || "jpg";
+                const path = "hampers/" + hamperId + "/" + crypto.randomUUID() + "." + ext;
+                const { error: uploadError } = await db.storage.from("product-images").upload(path, file, { upsert: false });
+                if (uploadError) throw uploadError;
+                copiedPaths.push(path);
+              }
+              const { error: imageError } = await db.from("curated_hamper_images").insert(copiedPaths.map((storage_path, display_order) => ({ curated_hamper_id: hamperId, storage_path, alt_text: name.trim(), display_order })));
+              if (imageError) throw imageError;
+            } catch (copyError) {
+              if (copiedPaths.length) await db.storage.from("product-images").remove(copiedPaths);
+              throw copyError;
+            }
+          }
+          const { data: archived, error: archiveError } = await db.from("products").update({ status: "archived", is_hero: false }).eq("id", editingId).select("id").maybeSingle();
+          if (archiveError) throw archiveError;
+          if (!archived) throw new Error("The source product could not be archived. The new hamper was created, but the original product was left unchanged.");
         }
         if (images.length) {
           const { data: previousImages, error: previousError } = await db.from("curated_hamper_images").select("storage_path").eq("curated_hamper_id", hamperId);
@@ -305,19 +334,47 @@ export default function AdminDashboard() {
           }
         }
         await loadData();
-        setMessage(editingId ? "Hamper updated successfully." : "Hamper added to catalogue.");
+        setMessage(editingKind === "product" ? "Product converted to a curated hamper. The original product was archived to preserve order history." : editingId ? "Hamper updated successfully." : "Hamper added to catalogue.");
         clearEditor(); setTab("products"); return;
       }
       if (images.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) throw new Error("Images must be JPG, PNG or WebP and no larger than 5 MB.");
       const payload = { name: name.trim(), slug: slugify(name) || crypto.randomUUID(), description: description.trim() || null, price: Number(price), sale_price: salePrice === "" ? null : Number(salePrice), currency: "INR", category_id: categoryId || null, status, catalogue_type: catalogueType, stock_quantity: stockQuantity === "unlimited" ? null : Number(stockQuantity), is_out_of_stock: stockQuantity !== "unlimited" && Number(stockQuantity) === 0 };
-      let productId = editingId;
+      const convertingHamper = Boolean(editingId && editingKind === "hamper");
+      let productId = editingKind === "product" ? editingId : null;
       if (productId) {
-        const { error } = await db.from("products").update(payload).eq("id", productId);
+        const { data, error } = await db.from("products").update(payload).eq("id", productId).select("id").maybeSingle();
         if (error) throw error;
+        if (!data) throw new Error("The product was not found. Reload the catalogue and try again.");
       } else {
         const { data, error } = await db.from("products").insert(payload).select("id").single();
         if (error) throw error;
         productId = data.id;
+      }
+      if (convertingHamper && editingId) {
+        const { data: sourceImages, error: sourceError } = await db.from("curated_hamper_images").select("storage_path,alt_text,display_order").eq("curated_hamper_id", editingId).order("display_order");
+        if (sourceError) throw sourceError;
+        if (!images.length && sourceImages?.length) {
+          const copiedPaths: string[] = [];
+          try {
+            for (const image of sourceImages) {
+              const { data: file, error: downloadError } = await db.storage.from("product-images").download(image.storage_path);
+              if (downloadError || !file) throw downloadError || new Error("Could not read an existing hamper image.");
+              const ext = image.storage_path.split(".").pop() || "jpg";
+              const path = "products/" + productId + "/" + crypto.randomUUID() + "." + ext;
+              const { error: uploadError } = await db.storage.from("product-images").upload(path, file, { upsert: false });
+              if (uploadError) throw uploadError;
+              copiedPaths.push(path);
+            }
+            const { error: imageError } = await db.from("product_images").insert(copiedPaths.map((storage_path, display_order) => ({ product_id: productId, storage_path, alt_text: name.trim(), display_order })));
+            if (imageError) throw imageError;
+          } catch (copyError) {
+            if (copiedPaths.length) await db.storage.from("product-images").remove(copiedPaths);
+            throw copyError;
+          }
+        }
+        const { data: archived, error: archiveError } = await db.from("curated_hampers").update({ status: "archived", is_hero: false }).eq("id", editingId).select("id").maybeSingle();
+        if (archiveError) throw archiveError;
+        if (!archived) throw new Error("The source hamper could not be archived. The new product was created, but the original hamper was left unchanged.");
       }
       if (images.length > 0) {
         // A newly selected image set replaces the previous set. Upload first so a failed
@@ -351,7 +408,7 @@ export default function AdminDashboard() {
         }
       }
       await loadData();
-      setMessage(editingId ? "Product updated successfully." : "Product added successfully.");
+      setMessage(editingKind === "hamper" ? "Curated hamper converted to a product. The original hamper was archived to preserve order history." : editingId ? "Product updated successfully." : "Product added successfully.");
       clearEditor(); setTab("products");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Product could not be saved.");
