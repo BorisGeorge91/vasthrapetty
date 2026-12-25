@@ -126,6 +126,18 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Your enquiry was created, but we couldn't save its gift package details. Please contact us with reference " + data + "." }, { status: 500 });
       }
     }
+    const { data: authResult } = await supabase.auth.getUser();
+    if (authResult.user) {
+      const { error: accountError } = await supabase.rpc("attach_enquiry_customer_account", {
+        p_enquiry_id: data,
+      });
+      if (accountError) {
+        console.error("Attaching verified customer account failed:", accountError.message);
+        return NextResponse.json({
+          error: "Your mobile number could not be matched to this customer account. Please use the same number you verified or continue as a guest.",
+        }, { status: 403 });
+      }
+    }
     return NextResponse.json({ ok: true, enquiryId: data }, { status: 201 });
   } catch (error) {
     console.error("Enquiry API configuration error:", error);
